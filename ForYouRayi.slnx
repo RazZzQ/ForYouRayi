@@ -1,0 +1,15 @@
+﻿<Solution>
+  <Project Path="Boxophobic.Utils.Editor.csproj" />
+  <Project Path="Assembly-CSharp.csproj" />
+  <Project Path="Unity.RenderPipelines.Core.Samples.Runtime.csproj" />
+  <Project Path="SoundsGood.Application.csproj" />
+  <Project Path="Assembly-CSharp-Editor.csproj" />
+  <Project Path="SoundsGood.Domain.csproj" />
+  <Project Path="Boxophobic.SkyboxCubemapExtended.Editor.csproj" />
+  <Project Path="SoundsGood.Editor.csproj" />
+  <Project Path="Assembly-CSharp-firstpass.csproj" />
+  <Project Path="Boxophobic.Utils.Scripts.csproj" />
+  <Project Path="SoundsGood.Demo.csproj" />
+  <Project Path="Unity.RenderPipelines.Core.Samples.Editor.csproj" />
+  <Project Path="SoundsGood.SystemUtilities.csproj" />
+</Solution>
