@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 651cfac8ac1096047b8e0c6a1ba0c171, type: 3}
+  m_Name: Quest1
+  m_EditorClassIdentifier: Assembly-CSharp::QuestDefinition
+  questId: Portal_Piece
+  title: Que es eso?
+  description: 'Un misterioso objeto aparecio de la nada '
+  objectives:
+  - type: 0
+    label: Reune las piezas
+    key: puzzle_01
+    required: 5
+  - type: 0
+    label: grrrr
+    key: puzzle_01
+    required: 8
