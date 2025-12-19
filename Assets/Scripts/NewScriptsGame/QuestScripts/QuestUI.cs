@@ -1,6 +1,8 @@
 using UnityEngine;
 using TMPro;
 using System.Text;
+using System.Collections;
+
 public class QuestUI : MonoBehaviour
 {
     [Header("Refs")]
@@ -10,7 +12,16 @@ public class QuestUI : MonoBehaviour
 
     private void OnEnable()
     {
-        if (QuestManager.I == null) return;
+        StartCoroutine(WaitForQuestManager());
+    }
+
+    private IEnumerator WaitForQuestManager()
+    {
+        // Espera hasta que QuestManager exista
+        while (QuestManager.I == null)
+            yield return null;
+
+        Debug.Log("[QuestUI] QuestManager encontrado");
 
         QuestManager.I.OnQuestChanged += Refresh;
         QuestManager.I.OnQuestProgressChanged += Refresh;
@@ -30,6 +41,8 @@ public class QuestUI : MonoBehaviour
 
     public void Refresh()
     {
+        Debug.Log("[QuestUI] Refresh()");
+
         var qm = QuestManager.I;
         if (qm == null || qm.ActiveQuest == null)
         {
@@ -39,19 +52,18 @@ public class QuestUI : MonoBehaviour
             return;
         }
 
-        var q = qm.ActiveQuest;
-        titleText.text = q.title;
-        descriptionText.text = q.description;
+        titleText.text = qm.ActiveQuest.title;
+        descriptionText.text = qm.ActiveQuest.description;
 
-        var sb = new StringBuilder(256);
-        for (int i = 0; i < q.objectives.Count; i++)
+        var sb = new StringBuilder();
+
+        for (int i = 0; i < qm.ActiveQuest.objectives.Count; i++)
         {
-            var obj = q.objectives[i];
+            var obj = qm.ActiveQuest.objectives[i];
             int cur = qm.GetObjectiveCurrent(i);
             int req = Mathf.Max(1, obj.required);
-
             bool done = cur >= req;
-            // ✔ / ○ (puedes cambiar símbolos)
+
             sb.Append(done ? "✔ " : "○ ");
             sb.Append(obj.label);
 

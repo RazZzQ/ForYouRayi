@@ -43,6 +43,7 @@ Shader "MYTMProShader/Magic Complete UI"
         _DissolveEdgeColor("Dissolve Edge Color", Color) = (0.3, 1, 0.9, 1)
         _DissolveEdgeGlow("Dissolve Edge Glow", Range(0,8)) = 2.5
 
+        _CullMode ("Cull Mode", Float) = 2
         // UI masking support
         [HideInInspector] _StencilComp("Stencil Comparison", Float) = 8
         [HideInInspector] _Stencil("Stencil ID", Float) = 0
@@ -61,7 +62,7 @@ Shader "MYTMProShader/Magic Complete UI"
         {
             Name "Forward"
             ZTest LEqual
-            Cull Off
+            Cull [_CullMode]
             ZWrite Off
             Blend One OneMinusSrcAlpha
             ColorMask RGB

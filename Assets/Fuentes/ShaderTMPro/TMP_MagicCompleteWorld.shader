@@ -45,6 +45,9 @@ Shader "MYTMProShader/Magic Complete World"
         _DissolveSoft ("Dissolve Softness", Range(0.001,0.3)) = 0.06
         _DissolveEdgeColor ("Dissolve Edge Color", Color) = (0.3, 1, 0.9, 1)
         _DissolveEdgeGlow ("Dissolve Edge Glow", Range(0,8)) = 2.5
+
+        _CullMode ("Cull Mode", Float) = 2
+
     }
 
     SubShader
@@ -56,7 +59,7 @@ Shader "MYTMProShader/Magic Complete World"
             "IgnoreProjector"="True"
         }
 
-        Cull Off
+        Cull [_CullMode]
         ZWrite Off
         Blend One OneMinusSrcAlpha
 

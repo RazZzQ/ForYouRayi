@@ -12,15 +12,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 651cfac8ac1096047b8e0c6a1ba0c171, type: 3}
   m_Name: Quest1
   m_EditorClassIdentifier: Assembly-CSharp::QuestDefinition
-  questId: Portal_Piece
+  questId: unknown_object
   title: Que es eso?
-  description: 'Un misterioso objeto aparecio de la nada '
+  description: "Interactua con el objeto extra\xF1o"
   objectives:
-  - type: 0
-    label: Reune las piezas
-    key: puzzle_01
-    required: 5
-  - type: 0
-    label: grrrr
-    key: puzzle_01
-    required: 8
+  - type: 1
+    label: "Investiga el objeto extra\xF1o"
+    optional: 0
+    hiddenUntilStarted: 0
+    hiddenUntilCompleted: 0
+    key: intro_event
+    required: 1
+  - type: 1
+    label: habla con el guia
+    optional: 0
+    hiddenUntilStarted: 0
+    hiddenUntilCompleted: 0
+    key: npc_guide
+    required: 1
