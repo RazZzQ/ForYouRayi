@@ -7,7 +7,7 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: House1
+  m_Name: Farol
   m_Shader: {fileID: -6465566751694194690, guid: fc00a0cbe4d32394db9176ab5222ed3a, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
@@ -16,7 +16,7 @@ Material:
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 1
   m_DoubleSidedGI: 0
-  m_CustomRenderQueue: 3000
+  m_CustomRenderQueue: -1
   stringTagMap: {}
   disabledShaderPasses:
   - MOTIONVECTORS
@@ -49,7 +49,7 @@ Material:
     - _BW_Strength: 1
     - _BlurAmount: 1
     - _BlurRadius: 8
-    - _DissolveAmount: 1
+    - _DissolveAmount: 0
     - _EdgeEmissionIntensity: 200
     - _EdgeWidth: 0.03
     - _Metallic: 0

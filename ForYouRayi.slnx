@@ -1,6 +1,6 @@
 ﻿<Solution>
-  <Project Path="Boxophobic.Utils.Editor.csproj" />
   <Project Path="Assembly-CSharp.csproj" />
+  <Project Path="Boxophobic.Utils.Editor.csproj" />
   <Project Path="Unity.RenderPipelines.Core.Samples.Runtime.csproj" />
   <Project Path="SoundsGood.Application.csproj" />
   <Project Path="Assembly-CSharp-Editor.csproj" />
