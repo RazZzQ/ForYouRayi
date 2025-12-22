@@ -1,30 +1,35 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
-
 public class PlayerInteractor : MonoBehaviour
 {
     public Transform cam;
-    public float distance = 2.2f;
+    public float distance;
+    public LayerMask mask;
+
+    public HoverNameHUD hoverHUD;
+
+    private IHoverable currentHover;
+
+    private void Update()
+    {
+        currentHover = null;
+
+        if (Physics.Raycast(cam.position, cam.forward, out var hit, distance, mask))
+        {
+            currentHover = hit.collider.GetComponentInParent<IHoverable>();
+        }
+
+        if (currentHover != null)
+            hoverHUD.Set(currentHover.GetHoverName());
+        else
+            hoverHUD.Clear();
+    }
 
     public void OnInteract(InputAction.CallbackContext ctx)
     {
         if (!ctx.performed) return;
-        if (cam == null) return;
 
-        if (!Physics.Raycast(cam.position, cam.forward, out var hit, distance)) return;
-
-        // pieza
-        if (hit.collider.TryGetComponent<PieceInteraction>(out var piece))
-        {
-            piece.OnInteract(ctx);
-            return;
-        }
-
-        // espíritu
-        if (hit.collider.TryGetComponent<SpiritInteract>(out var spirit))
-        {
-            spirit.Interact();
-            return;
-        }
+        if (currentHover is IInteractable interactable)
+            interactable.Interact();
     }
 }

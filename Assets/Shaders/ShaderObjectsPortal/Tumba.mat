@@ -47,7 +47,7 @@ Material:
     - _AlphaClipping: 0.1
     - _Ambient_Occlusion: 1
     - _BW_Strength: 1
-    - _BlurAmount: 1
+    - _BlurAmount: 1.5
     - _BlurRadius: 8
     - _DissolveAmount: 0
     - _EdgeEmissionIntensity: 200

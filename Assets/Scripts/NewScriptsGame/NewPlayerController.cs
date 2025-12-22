@@ -3,9 +3,11 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 public class NewPlayerController : MonoBehaviour
 {
-[Header("Refs")]
+    [Header("Refs")]
     [SerializeField] private  Transform cameraPivot; // Empty que rota en pitch (arriba/abajo)
     [SerializeField] private  CinemachineCamera playerCamera;
+
+    [SerializeField] private  InventoryPanelUI panel;
 
     [Header("Move")]
     [SerializeField] private  float walkSpeed = 4.5f;
@@ -28,7 +30,7 @@ public class NewPlayerController : MonoBehaviour
     [SerializeField] private float pitchDelta;
     [Header("Lock")]
     [SerializeField] private bool controlEnabled = true;
-
+    [SerializeField] private bool inventoryOpen;
     // Input state
     private Vector2 moveInput;
     private Vector2 lookInput;
@@ -93,6 +95,20 @@ public class NewPlayerController : MonoBehaviour
 
         if (ctx.performed)
             jumpQueued = true;
+    }
+    public void OnInventory(InputAction.CallbackContext ctx)
+    {
+        if (!ctx.performed) return;
+        if (panel == null) return;
+
+        inventoryOpen = !inventoryOpen;          //estado real (lógico)
+        panel.SetOpen(inventoryOpen);            //UI obedece
+
+        SetControlEnabled(!inventoryOpen);       //bloqueo correcto
+
+        // Cursor para UI / FPS
+        Cursor.lockState = inventoryOpen ? CursorLockMode.None : CursorLockMode.Locked;
+        Cursor.visible = inventoryOpen;
     }
 
     // ---------- CORE ----------

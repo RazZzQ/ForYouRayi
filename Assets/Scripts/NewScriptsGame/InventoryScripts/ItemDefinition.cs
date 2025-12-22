@@ -1,0 +1,30 @@
+using UnityEngine;
+
+public enum ItemCategory
+{
+    Portal,
+    KeyItem,
+    Memory,
+    World1,
+    World2,
+    Misc
+}
+
+[CreateAssetMenu(fileName = "ItemDefinition", menuName = "Inventory/ItemDefinition")]
+public class ItemDefinition : ScriptableObject
+{
+    [Header("ID (único)")]
+    public string itemId;
+
+    [Header("Visual")]
+    public string displayName;
+    [TextArea(2, 4)] public string description;
+    public Sprite icon;
+    public Color auraColor = new Color(0.65f, 0.78f, 0.92f); // azul bebé
+
+    [Header("Category")]
+    public ItemCategory category;
+    
+    [Header("Gameplay")]
+    public bool isKeyItem = true;
+}
