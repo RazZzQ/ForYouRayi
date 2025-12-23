@@ -1,3 +1,4 @@
+using Unity.Cinemachine;
 using Unity.VisualScripting;
 using UnityEngine;
 
@@ -22,6 +23,8 @@ public class SpiritGuideNPC : MonoBehaviour, IInteractable, IHoverable
     [SerializeField] private Animator portalAnimator;        // animator del portal final
     [SerializeField] private string portalAssembleTrigger = "Assemble";
 
+    public AudioSource music;
+    public AudioClip clip;
     [Header("State")]
     [SerializeField] private bool questGiven;
 
@@ -143,6 +146,8 @@ public class SpiritGuideNPC : MonoBehaviour, IInteractable, IHoverable
         {
             Debug.LogWarning("[SpiritGuideNPC] portalFixedToEnable no tiene hijos");
         }
+        music.clip = clip;
+        music.Play();
 
         // 4) Si quieres animación, re-actívala luego:
         // if (portalAnimator != null && !string.IsNullOrWhiteSpace(portalAssembleTrigger))

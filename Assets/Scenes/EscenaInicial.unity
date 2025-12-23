@@ -31543,6 +31543,14 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 1387850050}
     - target: {fileID: 5472029811677169323, guid: 995c46c9acbf3d84881ee69187f8908f, type: 3}
+      propertyPath: clip
+      value: 
+      objectReference: {fileID: 8300000, guid: febcd19f95f002b4eba5c481e2dcb570, type: 3}
+    - target: {fileID: 5472029811677169323, guid: 995c46c9acbf3d84881ee69187f8908f, type: 3}
+      propertyPath: music
+      value: 
+      objectReference: {fileID: 1052798595}
+    - target: {fileID: 5472029811677169323, guid: 995c46c9acbf3d84881ee69187f8908f, type: 3}
       propertyPath: questGiven
       value: 0
       objectReference: {fileID: 0}
