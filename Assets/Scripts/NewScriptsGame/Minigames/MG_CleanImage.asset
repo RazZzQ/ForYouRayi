@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b75ef86d6c078304f81b886cf7767a60, type: 3}
+  m_Name: MG_CleanImage
+  m_EditorClassIdentifier: Assembly-CSharp::MiniGameDefinition
+  id: clean_image
+  minDifficulty: 1
+  maxDifficulty: 10
+  displayName: Limpiar la imagen
+  howToPlayBase: "Limpiar la imagen manchada.\t"
+  howToPlayEasy: '- Pincel grande sera rapido.'
+  howToPlayMedium: "- Pincel un poco mas peque\xF1o."
+  howToPlayHard: '- Pincel muy reducido y con tiempo para limpiar.'
+  miniGamePrefab: {fileID: 6473445513539127662, guid: d4efd9a315264e048a6ce6de80a1114e, type: 3}
+  tags:
+  - portal_common
+  - portal_key
+  weight: 1

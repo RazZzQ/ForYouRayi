@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b75ef86d6c078304f81b886cf7767a60, type: 3}
+  m_Name: MG_TimingOrbs
+  m_EditorClassIdentifier: Assembly-CSharp::MiniGameDefinition
+  id: timing_orbs
+  minDifficulty: 1
+  maxDifficulty: 10
+  displayName: Timing de Orbes
+  howToPlayBase: "Los orbes se mover\xE1n hacia el centro.\r\nPresiona ESPACIO o
+    CLICK cuando el orbe est\xE9 dentro del c\xEDrculo."
+  howToPlayEasy: "Pocos orbes, movimiento lento y un c\xEDrculo grande.\r\nConc\xE9ntrate
+    en el momento exacto."
+  howToPlayMedium: "El c\xEDrculo es m\xE1s peque\xF1o y los orbes se mueven m\xE1s
+    r\xE1pido.\r\nFallar agrega un orbe extra."
+  howToPlayHard: "M\xE1s orbes, mayor velocidad y direcciones aleatorias.\r\nFallar
+    agrega varios orbes extra."
+  miniGamePrefab: {fileID: 8840847180667064821, guid: 42fcbe1efce14fe4a8060ba3f0616c16, type: 3}
+  tags:
+  - portal_common
+  - portal_key
+  weight: 1

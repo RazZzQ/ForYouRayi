@@ -74,6 +74,7 @@ public class PortalScatterPieceRuntime : MonoBehaviour
     }
     public void PrepareRuntimePiece(GameObject clone, string itemId)
     {
+        clone.GetComponent<MeshCollider>().convex = true;
         // ---------- Collider ----------
         if (clone.GetComponent<Collider>() == null)
         {

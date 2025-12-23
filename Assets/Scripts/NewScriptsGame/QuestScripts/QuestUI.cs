@@ -59,18 +59,22 @@ public class QuestUI : MonoBehaviour
 
         for (int i = 0; i < qm.ActiveQuest.objectives.Count; i++)
         {
+            if (!qm.IsObjectiveVisible(i))
+            continue;
             var obj = qm.ActiveQuest.objectives[i];
             int cur = qm.GetObjectiveCurrent(i);
             int req = Mathf.Max(1, obj.required);
             bool done = cur >= req;
 
-            sb.Append(done ? "✔ " : "○ ");
+            sb.Append(done ? "<color=#7EDBFF>✔ " : "<color=#CCCCCC>○ ");
             sb.Append(obj.label);
 
             if (obj.type == ObjectiveType.Collect)
                 sb.Append($" ({cur}/{req})");
+            if (obj.optional)
+            sb.Append(" (Opcional)");
 
-            sb.AppendLine();
+            sb.AppendLine("</color>");
         }
 
         objectivesText.text = sb.ToString();

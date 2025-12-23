@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using System.Collections;
 using System.Globalization;
+using System;
 
 public class DialogueSystem : MonoBehaviour
 {
@@ -24,6 +25,8 @@ public class DialogueSystem : MonoBehaviour
     public bool useTypewriter = true;
     public float defaultCharDelay = 0.03f;
 
+    public event Action<DialogueAsset> OnDialogueEnded;
+
     private DialogueAsset current;
     private int index;
     private bool running;
@@ -34,6 +37,7 @@ public class DialogueSystem : MonoBehaviour
     private string fullVisibleText;
     private Transform currentWorldAnchor;
     private bool notifiedThisLine;
+
     private void Awake()
     {
         DontDestroyOnLoad(gameObject);
@@ -97,6 +101,8 @@ public class DialogueSystem : MonoBehaviour
 
     public void EndDialogue()
     {
+         var ended = current;
+         
         StopDialogueInternal();
 
         EnsurePlayerRef();
@@ -105,6 +111,8 @@ public class DialogueSystem : MonoBehaviour
 
         current = null;
         running = false;
+
+        OnDialogueEnded?.Invoke(ended);
     }
 
     private void ShowLine()

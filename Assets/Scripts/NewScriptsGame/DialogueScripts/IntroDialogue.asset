@@ -1,0 +1,77 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3138016292a95de488923029cb0c20c5, type: 3}
+  m_Name: IntroDialogue
+  m_EditorClassIdentifier: Assembly-CSharp::DialogueAsset
+  dialogueId: spirit_intro
+  lockPlayerControl: 0
+  canSkip: 1
+  help: "SINTAXIS DE TAGS (no chocan con TMP):\r\n    - Usa [[...]] para tags del
+    sistema.\r\n    - Puedes usar <color>, <b>, etc. de TextMeshPro normal.\r\n\r\n   
+    TAGS DISPONIBLES (por defecto):\r\n    - [[wait=0.3]]  -> pausa en segundos\r\n   
+    - [[speed=0.02]] -> cambia velocidad del typewriter (delay por letra)\r\n   
+    - [[sfx=click]]  -> reproduce sonido por ID (TagLibrary)\r\n    - [[vfx=spark]] 
+    -> instancia VFX por ID (TagLibrary)\r\n    - [[shake=0.4]]  -> placeholder de
+    sacudida (se conecta luego)\r\n\r\n    MISIONES (recomendado por inspector, no
+    por tags):\r\n    - Usa notifyType/notifyKey en la l\xEDnea:\r\n    QuestInteract:
+    npc_guide\r\n    QuestPuzzleCompleted: puzzle_01\r\n    QuestCollect: portal_piece
+    (notifyAmount=2)\r\n\r\n    VISTAS:\r\n    - showInWorld = true  -> burbuja 3D
+    (sigue al headAnchor del NPC)\r\n    - showInWorld = false -> panel UI\r\n\r\n   
+    INPUT:\r\n    - La acci\xF3n AdvanceDialogue (E o Click) hace:\r\n    1) si est\xE1
+    escribiendo -> completa la l\xEDnea\r\n    2) si ya termin\xF3 -> avanza a la
+    siguiente l\xEDnea\r\n    "
+  lines:
+  - speakerName: "Esp\xEDritu"
+    isPlayer: 0
+    text: "Ah\u2026 [[wait=0.2]]finalmente alguien ha llegado.\r\n[[wait=0.3]]Este
+      lugar llevaba mucho tiempo esperando."
+    showInWorld: 1
+    autoAdvanceTime: 0
+    notifyType: 0
+    notifyKey: 
+    notifyAmount: 0
+  - speakerName: "Esp\xEDritu"
+    isPlayer: 0
+    text: "Ese portal no deb\xEDa caer aqu\xED.\r\nSu n\xFAcleo se fragment\xF3\u2026
+      [[wait=0.4]]y ahora est\xE1 incompleto."
+    showInWorld: 1
+    autoAdvanceTime: 0
+    notifyType: 0
+    notifyKey: 
+    notifyAmount: 0
+  - speakerName: "Esp\xEDritu"
+    isPlayer: 0
+    text: "Las piezas salieron despedidas por todo el lugar.\r\nEst\xE1n selladas,
+      no cualquiera puede tocarlas."
+    showInWorld: 1
+    autoAdvanceTime: 0
+    notifyType: 0
+    notifyKey: 
+    notifyAmount: 0
+  - speakerName: "Esp\xEDritu"
+    isPlayer: 0
+    text: "Si deseas avanzar, tendr\xE1s que encontrarlas todas\r\ny liberar su energ\xEDa
+      una por una."
+    showInWorld: 1
+    autoAdvanceTime: 0
+    notifyType: 0
+    notifyKey: 
+    notifyAmount: 0
+  - speakerName: "Esp\xEDritu"
+    isPlayer: 0
+    text: "Te marcar\xE9 el camino.\r\nRegresa cuando hayas reunido cada fragmento
+      del portal."
+    showInWorld: 1
+    autoAdvanceTime: 0
+    notifyType: 0
+    notifyKey: 
+    notifyAmount: 0

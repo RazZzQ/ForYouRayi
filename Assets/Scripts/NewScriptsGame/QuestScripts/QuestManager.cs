@@ -19,13 +19,14 @@ public class QuestManager : MonoBehaviour
     public event Action OnQuestProgressChanged;
     public event Action OnQuestCompleted;
 
+    public event Action<string> OnQuestAdded;     // pasa el título o id
+    public event Action<string> OnQuestUpdated;   // pasa el título o id
     private void Awake()
     {
         if (I != null) { Destroy(gameObject); return; }
         I = this;
         DontDestroyOnLoad(gameObject);
     }
-
     public void StartQuest(QuestDefinition quest)
     {
         ActiveQuest = quest;
@@ -43,6 +44,10 @@ public class QuestManager : MonoBehaviour
 
         OnQuestChanged?.Invoke();
         OnQuestProgressChanged?.Invoke();
+
+        // ✅ popup “Nueva misión”
+        if (ActiveQuest != null)
+        OnQuestAdded?.Invoke(ActiveQuest.title);
     }
 
     public int GetObjectiveCurrent(int index) => progress.TryGetValue(index, out var v) ? v : 0;
@@ -95,6 +100,11 @@ public class QuestManager : MonoBehaviour
             cur = Mathf.Min(req, cur + Mathf.Max(1, amount));
             progress[i] = cur;
             changed = true;
+
+            // ✅ popup “Misión actualizada” (texto amigable)
+            // si tu label ya tiene algo bonito, úsalo:
+            string label = string.IsNullOrWhiteSpace(obj.label) ? ActiveQuest.title : obj.label;
+            OnQuestUpdated?.Invoke($"{label} ({cur}/{req})");
         }
 
         if (changed)
@@ -115,6 +125,9 @@ public class QuestManager : MonoBehaviour
 
         completed = true;
         OnQuestCompleted?.Invoke();
+        // ✅ popup final
+        if (ActiveQuest != null)
+        OnQuestUpdated?.Invoke($"Completado: {ActiveQuest.title}");
     }
 
     // ----------------- Guardado rápido (opcional) -----------------

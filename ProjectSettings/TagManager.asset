@@ -6,6 +6,7 @@ TagManager:
   tags:
   - bouquet
   - Ground
+  - PortalFixed
   layers:
   - Default
   - TransparentFX

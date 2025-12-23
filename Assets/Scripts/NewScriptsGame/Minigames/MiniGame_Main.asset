@@ -13,4 +13,7 @@ MonoBehaviour:
   m_Name: MiniGame_Main
   m_EditorClassIdentifier: Assembly-CSharp::MiniGameDatabase
   games:
-  - {fileID: 11400000, guid: 587eb472c48ca3f4eaf76635d4b17f58, type: 2}
+  - {fileID: 11400000, guid: 2ebbd428a63b9034a88fb8d3e9d99cd7, type: 2}
+  - {fileID: 11400000, guid: e5085d1ea72f61049bee469e573a31ad, type: 2}
+  - {fileID: 11400000, guid: ed1c2ed209adfdd4ab9a008c5935b2f0, type: 2}
+  - {fileID: 11400000, guid: 6a035a2f81d108e45b640bc23a138f0c, type: 2}

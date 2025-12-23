@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b75ef86d6c078304f81b886cf7767a60, type: 3}
+  m_Name: MG_MingleKey
+  m_EditorClassIdentifier: Assembly-CSharp::MiniGameDefinition
+  id: mingle_keys
+  minDifficulty: 1
+  maxDifficulty: 10
+  displayName: Teclas Precisas
+  howToPlayBase: "Observa la tecla indicada.\r\nPresi\xF3nala cuando el c\xEDrculo
+    blanco coincida con el c\xEDrculo rojo."
+  howToPlayEasy: 'Pocas teclas y movimiento lento.
+
+    Tienes una ventana amplia
+    para acertar.'
+  howToPlayMedium: "M\xE1s teclas y menor margen de error.\r\nPresiona en el momento
+    exacto."
+  howToPlayHard: "Secuencia larga, muy r\xE1pida y con poco margen.\r\nFallar reduce
+    tu progreso."
+  miniGamePrefab: {fileID: 3147289124395679709, guid: 83bf9466f5d204d4081c1a24761614f0, type: 3}
+  tags:
+  - portal_common
+  - portal_key
+  weight: 1

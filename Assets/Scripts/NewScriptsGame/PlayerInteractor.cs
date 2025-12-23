@@ -10,6 +10,7 @@ public class PlayerInteractor : MonoBehaviour
 
     private IHoverable currentHover;
 
+    private bool activeInteract;
     private void Update()
     {
         currentHover = null;
@@ -27,6 +28,7 @@ public class PlayerInteractor : MonoBehaviour
 
     public void OnInteract(InputAction.CallbackContext ctx)
     {
+        
         if (!ctx.performed) return;
 
         if (currentHover is IInteractable interactable)

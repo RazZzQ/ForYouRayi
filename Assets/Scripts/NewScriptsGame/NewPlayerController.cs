@@ -6,8 +6,8 @@ public class NewPlayerController : MonoBehaviour
     [Header("Refs")]
     [SerializeField] private  Transform cameraPivot; // Empty que rota en pitch (arriba/abajo)
     [SerializeField] private  CinemachineCamera playerCamera;
-
     [SerializeField] private  InventoryPanelUI panel;
+    [SerializeField] private PlayerInteractor PlayerInteractor;
 
     [Header("Move")]
     [SerializeField] private  float walkSpeed = 4.5f;
@@ -31,12 +31,20 @@ public class NewPlayerController : MonoBehaviour
     [Header("Lock")]
     [SerializeField] private bool controlEnabled = true;
     [SerializeField] private bool inventoryOpen;
+
+    [Header("Input")]
+    [SerializeField] private PlayerInput playerInput;
+    [SerializeField] private string playerMapName = "Player";
+    [SerializeField] private string minigameMapName = "Minigame";
+
+    private bool inMinigame;
+
     // Input state
     private Vector2 moveInput;
     private Vector2 lookInput;
     private bool sprintHeld;
     private bool jumpQueued;
-
+    private bool activeInventory;
     // Internals
     private CharacterController cc;
     private Vector3 horizontalVelocity;
@@ -101,12 +109,11 @@ public class NewPlayerController : MonoBehaviour
         if (!ctx.performed) return;
         if (panel == null) return;
 
-        inventoryOpen = !inventoryOpen;          //estado real (lógico)
-        panel.SetOpen(inventoryOpen);            //UI obedece
+        inventoryOpen = !inventoryOpen;
+        panel.SetOpen(inventoryOpen);
 
-        SetControlEnabled(!inventoryOpen);       //bloqueo correcto
-
-        // Cursor para UI / FPS
+        // Bloquea movimiento/look cuando está abierto, pero deja que este callback siga funcionando.
+        SetControlEnabled(!inventoryOpen);
         Cursor.lockState = inventoryOpen ? CursorLockMode.None : CursorLockMode.Locked;
         Cursor.visible = inventoryOpen;
     }
@@ -192,7 +199,42 @@ public class NewPlayerController : MonoBehaviour
             lookInput = Vector2.zero;
             sprintHeld = false;
             jumpQueued = false;
+            activeInventory = false;
             horizontalVelocity = Vector3.zero;
+
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
         }
+    }
+
+    public void EnterMinigame()
+    {
+        inMinigame = true;
+
+        // Bloquear movimiento/look si quieres (opcional)
+        SetControlEnabled(false);
+
+        // Cambiar inputs al map del minijuego
+        if (playerInput != null)
+            playerInput.SwitchCurrentActionMap(minigameMapName);
+
+        // Cursor (depende si tu minijuego usa mouse o no)
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+    }
+
+    public void ExitMinigame()
+    {
+        inMinigame = false;
+
+        // Volver al map normal
+        if (playerInput != null)
+            playerInput.SwitchCurrentActionMap(playerMapName);
+
+        // Recuperar control
+        SetControlEnabled(true);
+
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
     }
 }

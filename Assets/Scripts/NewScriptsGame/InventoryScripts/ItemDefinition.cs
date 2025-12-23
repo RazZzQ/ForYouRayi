@@ -25,6 +25,9 @@ public class ItemDefinition : ScriptableObject
     [Header("Category")]
     public ItemCategory category;
     
+    [Header("Difficulty Tuning (World 1)")]
+    [Range(1, 5)] public int importance = 1; // 1 = común, 5 = muy importante
+
     [Header("Gameplay")]
     public bool isKeyItem = true;
 }

@@ -1,6 +1,6 @@
 using UnityEngine;
 using System;
-
+using UnityEngine.InputSystem;
 public class MiniGameManager : MonoBehaviour
 {
     public static MiniGameManager I { get; private set; }
@@ -14,8 +14,17 @@ public class MiniGameManager : MonoBehaviour
     [Header("Runtime Parent (opcional)")]
     public Transform miniGameSpawnParent;
 
+    [Header("Player / Input")]
     [SerializeField] private NewPlayerController player;
+    [SerializeField] private PlayerInput playerInput;
+
+    [Tooltip("Action Map normal del jugador (Move/Look/Inventory, etc).")]
+    [SerializeField] private string playerMapName = "Player";
+
+    [Tooltip("Action Map de minijuegos (Submit/Cancel/etc).")]
+    [SerializeField] private string minigameMapName = "Minigame";
     [SerializeField] private bool lockPlayerWhileMiniGame = true;
+
     private GameObject runningGO;
     private IMiniGame runningGame;
     private Action<MiniGameResult> onComplete;
@@ -42,14 +51,25 @@ public class MiniGameManager : MonoBehaviour
             complete?.Invoke(MiniGameResult.Cancel);
             return;
         }
-        
+
+        bool allowCancel = ui.cancelUses < ui.maxCancelUses; 
+
         EnterUIMode();
         // 1) Mostrar intro (cómo se juega)
-        ui.ShowIntro(
-            chosen.displayName,
-            chosen.howToPlay,
-            start: () => StartChosen(chosen, ctx),
-            cancel: () => Finish(MiniGameResult.Cancel)
+        string how = chosen.GetHowToPlayForDifficulty(ctx.difficulty);
+
+        ui.SetDifficultyLabel(chosen.GetBand(ctx.difficulty).ToString());
+        ui.ShowIntro(chosen.displayName, 
+        how, 
+        start: () => StartChosen(chosen, ctx), 
+        cancel: () => {
+            // ✅ Cuenta intentos SOLO cuando el usuario cancela
+            ui.cancelUses++;
+
+            // Si tú quieres que “cancelar” sea Fail (como ya lo tienes):
+            Finish(MiniGameResult.Fail);
+        },
+        allowCancel: allowCancel
         );
     }
 
@@ -78,32 +98,37 @@ public class MiniGameManager : MonoBehaviour
 
     public void Finish(MiniGameResult result)
     {
-        // Cerrar minijuego actual
+        // limpia router del minijuego activo (si usas el router)
+        if (MinigameInputRouter.Current != null)
+            MinigameInputRouter.Current = null;
+
         if (runningGame != null)
             runningGame.ForceClose();
-
-        if (runningGO != null)
-            Destroy(runningGO);
 
         runningGame = null;
         runningGO = null;
 
+        if(result == MiniGameResult.Success) ui.cancelUses = 0;
+
         ui.Hide();
-
         ExitUIMode();
-
+        
         var cb = onComplete;
         onComplete = null;
         onProgress = null;
-
 
         cb?.Invoke(result);
     }
 
     private void EnterUIMode()
     {
+        // 1) Bloquea el control del player (mov/look)
         if (lockPlayerWhileMiniGame && player != null)
             player.SetControlEnabled(false);
+
+        // 2) Cambia Action Map a Minigame (aquí es donde Inventory deja de funcionar)
+        if (playerInput != null)
+            playerInput.SwitchCurrentActionMap(minigameMapName);
 
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
@@ -111,6 +136,11 @@ public class MiniGameManager : MonoBehaviour
 
     private void ExitUIMode()
     {
+        // 1) Vuelve al Action Map normal
+        if (playerInput != null)
+            playerInput.SwitchCurrentActionMap(playerMapName);
+
+        // 2) Devuelve control
         if (lockPlayerWhileMiniGame && player != null)
             player.SetControlEnabled(true);
 

@@ -17,4 +17,6 @@ MonoBehaviour:
   description: "Una parte del extra\xF1o portal que salio del cielo"
   icon: {fileID: -759719038, guid: bf976f68effc31f40a8511164f79128e, type: 3}
   auraColor: {r: 0.65, g: 0.78, b: 0.92, a: 1}
+  category: 0
+  importance: 3
   isKeyItem: 1

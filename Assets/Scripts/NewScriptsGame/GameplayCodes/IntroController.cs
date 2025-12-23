@@ -11,7 +11,7 @@ public class IntroController : MonoBehaviour
     public float forwardPush = 0f;        // opcional
     public float downwardPush = 0f;       // opcional
 
-    private GameObject spawnedPortal;
+    public GameObject spawnedPortal;
 
     public void StartIntro()
     {

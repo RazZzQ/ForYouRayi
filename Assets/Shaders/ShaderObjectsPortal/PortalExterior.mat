@@ -51,7 +51,7 @@ Material:
     - _BlurRadius: 8
     - _DissolveAmount: 0
     - _EdgeEmissionIntensity: 200
-    - _EdgeWidth: 0.03
+    - _EdgeWidth: 0
     - _Metallic: 0
     - _QueueControl: 0
     - _QueueOffset: 0

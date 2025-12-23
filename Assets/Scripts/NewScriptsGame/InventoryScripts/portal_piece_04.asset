@@ -18,4 +18,5 @@ MonoBehaviour:
   icon: {fileID: 879086171, guid: bf976f68effc31f40a8511164f79128e, type: 3}
   auraColor: {r: 0.65, g: 0.78, b: 0.92, a: 1}
   category: 0
+  importance: 5
   isKeyItem: 1
