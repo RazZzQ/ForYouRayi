@@ -581,7 +581,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniGame_SkillCheck
   hitToleranceDeg: 2
-  spawnDelay: 0.9
+  successTolerancePixels: 6
+  successToleranceNormalized: 0.008
+  spawnDelay: 0.35
   minSepEasy: 90
   minSepMedium: 150
   minSepHard: 150
@@ -589,6 +591,12 @@ MonoBehaviour:
   avoidNeedleMedium: 55
   avoidNeedleHard: 70
   maxSpawnTries: 120
+  minZoneSpacingNormalized: 0.2
+  minReactionTime: 0.55
+  minTimeBetweenChecks: 0.3
+  graceWindowAfterSuccess: 0.18
+  preventImpossiblePatterns: 1
+  failDoesNotResetAllProgressIfUnfair: 1
   rootRect: {fileID: 6992590281006244867}
   rootCanvas: {fileID: 6447418990095371821}
   ringCenterRT: {fileID: 7896053941875521843}
@@ -598,19 +606,22 @@ MonoBehaviour:
   successZoneImg: {fileID: 4323365749298728896}
   perfectZoneRT: {fileID: 2721043022574859626}
   perfectZoneImg: {fileID: 4845990237204679957}
-  randomizeZoneRotation: 0
+  randomizeZoneRotation: 1
   perfectOffsetRange: 0
   baseSpeedDeg: 160
   maxSpeedDeg: 360
   gainPerfect: 0.1
   penaltyWrongPress: 0.15
   penaltyPressOnSuccess: 0.18
+  successZoneCountsAsHit: 1
+  gainSuccess: 0.25
   penaltyPassPerfect: 0.2
   hardPenaltyMultiplier: 1.35
   hardRandomScreenRadius: 260
   randomStartDirection: 1
   closeFade: 0.15
   debugLogPress: 1
+  debugVisualBounds: 1
   debugMarker: {fileID: 6245022111794985702}
   markerRadius: 120
   showDebugMarker: 1
@@ -625,6 +636,11 @@ MonoBehaviour:
   punchTime: 0.12
   shakeTime: 0.18
   shakeStrength: 12
+  feedbackAudioSource: {fileID: 0}
+  successClip: {fileID: 0}
+  failClip: {fileID: 0}
+  progressText: {fileID: 0}
+  stepText: {fileID: 0}
 --- !u!1 &6747004577230593557
 GameObject:
   m_ObjectHideFlags: 0

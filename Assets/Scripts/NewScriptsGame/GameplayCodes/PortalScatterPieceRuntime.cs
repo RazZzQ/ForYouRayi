@@ -19,7 +19,7 @@ public class PortalScatterPieceRuntime : MonoBehaviour
 
     private void CacheLockRenderers()
     {
-        var lockChild = transform.Find(lockChildName);
+        var lockChild = FindChildRecursive(transform, lockChildName);
         if (lockChild != null)
         {
             lockRenderers = lockChild.GetComponentsInChildren<Renderer>(true);
@@ -34,7 +34,7 @@ public class PortalScatterPieceRuntime : MonoBehaviour
         if (lockRenderers == null || lockRenderers.Length == 0)
             CacheLockRenderers();
 
-        var lockChild = transform.Find(lockChildName);
+        var lockChild = FindChildRecursive(transform, lockChildName);
         if (lockChild != null)
             lockChild.gameObject.SetActive(true);
 
@@ -48,7 +48,7 @@ public class PortalScatterPieceRuntime : MonoBehaviour
     }
     public void EnsureLockCubeCollider()
     {
-        var lockChild = transform.Find(lockChildName);
+        var lockChild = FindChildRecursive(transform, lockChildName);
         if (lockChild == null) return;
 
         var col = lockChild.GetComponent<BoxCollider>();
@@ -58,7 +58,7 @@ public class PortalScatterPieceRuntime : MonoBehaviour
     }
     public void HideLockCompletely()
     {
-        var lockChild = transform.Find(lockChildName);
+        var lockChild = FindChildRecursive(transform, lockChildName);
         if (lockChild == null) return;
 
         // Apaga collider del bloqueo
@@ -72,9 +72,12 @@ public class PortalScatterPieceRuntime : MonoBehaviour
         // Opcional: apagar objeto completo
         lockChild.gameObject.SetActive(false);
     }
-    public void PrepareRuntimePiece(GameObject clone, string itemId)
+    public void PrepareRuntimePiece(GameObject clone, string itemId, ItemDatabase itemDatabase = null)
     {
-        clone.GetComponent<MeshCollider>().convex = true;
+        var meshCollider = clone.GetComponent<MeshCollider>();
+        if (meshCollider != null)
+            meshCollider.convex = true;
+
         // ---------- Collider ----------
         if (clone.GetComponent<Collider>() == null)
         {
@@ -87,9 +90,8 @@ public class PortalScatterPieceRuntime : MonoBehaviour
         if (scatter == null)
             scatter = clone.AddComponent<PortalScatterPieceRuntime>();
 
-        // Configuración básica (ajusta si ya usas otras variables)
-        scatter.lockChildName = "BloqAndUnbloqCubeShader";
-        scatter.dissolveProperty = "_DissolveAmount";
+        scatter.lockChildName = lockChildName;
+        scatter.dissolveProperty = dissolveProperty;
         scatter.SetLocked(1f); // completamente bloqueado
 
         // ---------- PortalPieceRuntime ----------
@@ -100,8 +102,12 @@ public class PortalScatterPieceRuntime : MonoBehaviour
         pieceRuntime.itemId = itemId;
         pieceRuntime.scatter = scatter;
 
-        // ItemDatabase global
-        pieceRuntime.database = GameDatabaseProvider.I.itemDatabase;
+        if (itemDatabase != null)
+            pieceRuntime.database = itemDatabase;
+        else if (GameDatabaseProvider.I != null)
+            pieceRuntime.database = GameDatabaseProvider.I.itemDatabase;
+        else
+            Debug.LogWarning("PortalScatterPieceRuntime: no hay ItemDatabase disponible.");
 
         // ---------- PieceLocator ----------
         var locator = clone.GetComponent<PieceLocator>();
@@ -114,5 +120,22 @@ public class PortalScatterPieceRuntime : MonoBehaviour
         var def = pieceRuntime.database?.Get(itemId);
         if (def != null)
             locator.Activate(def.auraColor);
+    }
+
+    private static Transform FindChildRecursive(Transform parent, string childName)
+    {
+        if (parent == null || string.IsNullOrEmpty(childName)) return null;
+
+        foreach (Transform child in parent)
+        {
+            if (child.name == childName)
+                return child;
+
+            var nested = FindChildRecursive(child, childName);
+            if (nested != null)
+                return nested;
+        }
+
+        return null;
     }
 }

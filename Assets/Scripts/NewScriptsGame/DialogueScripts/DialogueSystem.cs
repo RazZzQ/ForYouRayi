@@ -26,6 +26,7 @@ public class DialogueSystem : MonoBehaviour
     public float defaultCharDelay = 0.03f;
 
     public event Action<DialogueAsset> OnDialogueEnded;
+    public event Action<DialogueLine> OnLineNotify;
 
     private DialogueAsset current;
     private int index;
@@ -51,6 +52,10 @@ public class DialogueSystem : MonoBehaviour
         if (asset == null || asset.lines == null || asset.lines.Count == 0) return;
         if (running && !asset.canSkip) return;
 
+        EnsurePlayerRef();
+        if (current != null && current.lockPlayerControl && playerController != null)
+            playerController.SetControlLocked(PlayerControlLockReason.Dialogue, false);
+
         StopDialogueInternal();
 
         current = asset;
@@ -59,10 +64,8 @@ public class DialogueSystem : MonoBehaviour
 
         currentWorldAnchor = worldAnchor;
 
-        EnsurePlayerRef();
-
         if (current.lockPlayerControl && playerController != null)
-            playerController.SetControlEnabled(false);
+            playerController.SetControlLocked(PlayerControlLockReason.Dialogue, true);
 
         ShowLine();
     }
@@ -107,7 +110,7 @@ public class DialogueSystem : MonoBehaviour
 
         EnsurePlayerRef();
         if (current != null && current.lockPlayerControl && playerController != null)
-            playerController.SetControlEnabled(true);
+            playerController.SetControlLocked(PlayerControlLockReason.Dialogue, false);
 
         current = null;
         running = false;
@@ -343,22 +346,27 @@ public class DialogueSystem : MonoBehaviour
     {
         if (notifiedThisLine) return;         // ✅ evita doble
         if (line.notifyType == DialogueNotifyType.None) return;
-        if (QuestManager.I == null) return;
-
         notifiedThisLine = true;
+        OnLineNotify?.Invoke(line);
 
         switch (line.notifyType)
         {
             case DialogueNotifyType.QuestInteract:
-                QuestManager.I.NotifyInteract(line.notifyKey);
+                if (QuestManager.I != null)
+                    QuestManager.I.NotifyInteract(line.notifyKey);
                 break;
 
             case DialogueNotifyType.QuestPuzzleCompleted:
-                QuestManager.I.NotifyPuzzleCompleted(line.notifyKey);
+                if (QuestManager.I != null)
+                    QuestManager.I.NotifyPuzzleCompleted(line.notifyKey);
                 break;
 
             case DialogueNotifyType.QuestCollect:
-                QuestManager.I.NotifyCollect(line.notifyKey, Mathf.Max(1, line.notifyAmount));
+                if (QuestManager.I != null)
+                    QuestManager.I.NotifyCollect(line.notifyKey, Mathf.Max(1, line.notifyAmount));
+                break;
+
+            case DialogueNotifyType.CinematicEvent:
                 break;
         }
     }

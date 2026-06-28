@@ -30,4 +30,15 @@ public class ItemDefinition : ScriptableObject
 
     [Header("Gameplay")]
     public bool isKeyItem = true;
+
+    [Header("Equipment")]
+    public bool canEquip;
+    public bool canUse;
+    public bool canPlace;
+    [Min(1)] public int maxStack = 1;
+    public GameObject prefabInHand;
+    public GameObject placeablePrefab;
+    public Vector3 heldLocalPosition;
+    public Vector3 heldLocalEuler;
+    public Vector3 heldLocalScale = Vector3.one;
 }

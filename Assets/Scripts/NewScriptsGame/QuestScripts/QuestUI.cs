@@ -1,7 +1,7 @@
-using UnityEngine;
-using TMPro;
-using System.Text;
 using System.Collections;
+using System.Text;
+using TMPro;
+using UnityEngine;
 
 public class QuestUI : MonoBehaviour
 {
@@ -17,11 +17,8 @@ public class QuestUI : MonoBehaviour
 
     private IEnumerator WaitForQuestManager()
     {
-        // Espera hasta que QuestManager exista
         while (QuestManager.I == null)
             yield return null;
-
-        Debug.Log("[QuestUI] QuestManager encontrado");
 
         QuestManager.I.OnQuestChanged += Refresh;
         QuestManager.I.OnQuestProgressChanged += Refresh;
@@ -41,38 +38,42 @@ public class QuestUI : MonoBehaviour
 
     public void Refresh()
     {
-        Debug.Log("[QuestUI] Refresh()");
-
         var qm = QuestManager.I;
         if (qm == null || qm.ActiveQuest == null)
         {
-            titleText.text = "";
-            descriptionText.text = "";
-            objectivesText.text = "";
+            if (titleText != null) titleText.text = "";
+            if (descriptionText != null) descriptionText.text = "";
+            if (objectivesText != null) objectivesText.text = "";
             return;
         }
 
-        titleText.text = qm.ActiveQuest.title;
-        descriptionText.text = qm.ActiveQuest.description;
+        if (titleText != null)
+            titleText.text = qm.ActiveQuest.title;
+
+        if (descriptionText != null)
+            descriptionText.text = qm.ActiveQuest.description;
+
+        if (objectivesText == null) return;
 
         var sb = new StringBuilder();
 
         for (int i = 0; i < qm.ActiveQuest.objectives.Count; i++)
         {
-            if (!qm.IsObjectiveVisible(i))
-            continue;
-            var obj = qm.ActiveQuest.objectives[i];
-            int cur = qm.GetObjectiveCurrent(i);
-            int req = Mathf.Max(1, obj.required);
-            bool done = cur >= req;
+            if (!qm.IsObjectiveVisible(i)) continue;
 
-            sb.Append(done ? "<color=#7EDBFF>✔ " : "<color=#CCCCCC>○ ");
-            sb.Append(obj.label);
+            var objective = qm.ActiveQuest.objectives[i];
+            int current = qm.GetObjectiveCurrent(i);
+            int required = Mathf.Max(1, objective.required);
+            bool done = current >= required;
 
-            if (obj.type == ObjectiveType.Collect)
-                sb.Append($" ({cur}/{req})");
-            if (obj.optional)
-            sb.Append(" (Opcional)");
+            sb.Append(done ? "<color=#7EDBFF>[OK] " : "<color=#CCCCCC>[ ] ");
+            sb.Append(objective.label);
+
+            if (objective.type == ObjectiveType.Collect)
+                sb.Append($" ({current}/{required})");
+
+            if (objective.optional)
+                sb.Append(" (Opcional)");
 
             sb.AppendLine("</color>");
         }

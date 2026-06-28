@@ -5,7 +5,8 @@ public enum DialogueNotifyType
     None,
     QuestInteract,
     QuestPuzzleCompleted,
-    QuestCollect
+    QuestCollect,
+    CinematicEvent
 }
 
 [System.Serializable]
@@ -26,6 +27,6 @@ public class DialogueLine
 
     [Header("Quest Notify (optional)")]
     public DialogueNotifyType notifyType = DialogueNotifyType.None;
-    public string notifyKey;      // ejemplo: "npc_guide" / "puzzle_01" / "portal_piece"
-    public int notifyAmount = 1;  // solo para Collect
+    public string notifyKey;      // ejemplo: "npc_guide" / "puzzle_01" / "portal_piece" / "portal_piece_release"
+    public int notifyAmount = 1;  // Collect o CinematicEvent pueden usar cantidades
 }

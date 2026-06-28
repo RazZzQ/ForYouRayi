@@ -4,7 +4,7 @@ using UnityEngine.UI;
 using DG.Tweening;
 using System;
 
-public class MG_CleanImage : MonoBehaviour, IMiniGame
+public class MG_CleanImage : MonoBehaviour, IMiniGame, IMinigameInputReceiver, IMinigamePointerReceiver
 {
     [Header("UI Refs")]
     [SerializeField] private RectTransform rootRect;
@@ -70,6 +70,9 @@ public class MG_CleanImage : MonoBehaviour, IMiniGame
     private byte cleanStrength;
     private float requiredPercent;
     private float timeLeft;
+    private Vector2 pointerScreenPosition;
+    private bool hasPointerPosition;
+    private bool pointerHeld;
 
     private enum Band { Easy, Medium, Hard }
     private Band band;
@@ -88,6 +91,9 @@ public class MG_CleanImage : MonoBehaviour, IMiniGame
 
         progress01 = 0f;
         running = true;
+        pointerHeld = false;
+        hasPointerPosition = false;
+        MinigameInputRouter.Current = this;
 
         if (rootCanvas != null)
         {
@@ -106,6 +112,8 @@ public class MG_CleanImage : MonoBehaviour, IMiniGame
     {
         if (!gameObject) return;
         running = false;
+        if (ReferenceEquals(MinigameInputRouter.Current, this))
+            MinigameInputRouter.Current = null;
 
         if (rootCanvas != null)
         {
@@ -124,13 +132,6 @@ public class MG_CleanImage : MonoBehaviour, IMiniGame
     {
         if (!running) return;
 
-        // Cancel opcional: ESC
-        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-        {
-            Finish(MiniGameResult.Fail);
-            return;
-        }
-
         // Timer Hard (si aplica)
         if (band == Band.Hard && hardTimeLimitSeconds > 0f)
         {
@@ -144,8 +145,10 @@ public class MG_CleanImage : MonoBehaviour, IMiniGame
             }
         }
 
-        // Mouse position
-        Vector2 screenPos = Mouse.current != null ? Mouse.current.position.ReadValue() : (Vector2)Input.mousePosition;
+        if (!hasPointerPosition)
+            return;
+
+        Vector2 screenPos = pointerScreenPosition;
 
         // Cursor visual opcional
         if (cursorBrushRT != null)
@@ -156,7 +159,7 @@ public class MG_CleanImage : MonoBehaviour, IMiniGame
         }
 
         // Convert screen -> UV dentro del paintArea
-        if (TryGetUVOnPaintArea(screenPos, out Vector2 uv))
+        if (pointerHeld && TryGetUVOnPaintArea(screenPos, out Vector2 uv))
         {
             // Aplica limpieza
             PaintCleanAtUV(uv);
@@ -175,6 +178,24 @@ public class MG_CleanImage : MonoBehaviour, IMiniGame
         {
             UpdateUI();
         }
+    }
+
+    public void OnMinigameSubmit(InputAction.CallbackContext context)
+    {
+        if (running)
+            pointerHeld = !context.canceled;
+    }
+
+    public void OnMinigameCancel(InputAction.CallbackContext context)
+    {
+        if (running && context.performed)
+            Finish(MiniGameResult.Fail);
+    }
+
+    public void OnMinigamePoint(InputAction.CallbackContext context)
+    {
+        pointerScreenPosition = context.ReadValue<Vector2>();
+        hasPointerPosition = true;
     }
 
     private void ApplyDifficultyTuning()

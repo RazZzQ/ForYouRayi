@@ -16,15 +16,15 @@ public static class DifficultySelector
         // 4: E 15 / M 55 / H 30
         // 5: E 5  / M 45 / H 50
 
-        int e = 70, m = 30, h = 0;
+        int e = 70, m = 30;
 
         switch (importance)
         {
-            case 1: e = 70; m = 30; h = 0; break;
-            case 2: e = 55; m = 40; h = 5; break;
-            case 3: e = 35; m = 50; h = 15; break;
-            case 4: e = 15; m = 55; h = 30; break;
-            case 5: e = 5;  m = 45; h = 50; break;
+            case 1: e = 70; m = 30; break;
+            case 2: e = 55; m = 40; break;
+            case 3: e = 35; m = 50; break;
+            case 4: e = 15; m = 55; break;
+            case 5: e = 5;  m = 45; break;
         }
 
         int roll = Random.Range(0, 100);

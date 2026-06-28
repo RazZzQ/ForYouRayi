@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MiniGameDefinition
   id: hold_key
   displayName: "Concentraci\xF3n"
-  howToPlay: "Mant\xE9n la tecla H hasta completar la barra."
+  howToPlayBase: "Mant\xE9n SPACE o el bot\xF3n principal hasta completar la barra."
   miniGamePrefab: {fileID: 452143095746068403, guid: 3a0132ce8943fc1458314d84f8432fb9, type: 3}
   weight: 1
   tags:

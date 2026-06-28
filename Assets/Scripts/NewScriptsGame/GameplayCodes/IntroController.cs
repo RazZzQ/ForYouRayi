@@ -12,9 +12,13 @@ public class IntroController : MonoBehaviour
     public float downwardPush = 0f;       // opcional
 
     public GameObject spawnedPortal;
+    public bool HasStarted { get; private set; }
 
     public void StartIntro()
     {
+        if (HasStarted) return;
+        HasStarted = true;
+
         // Paso 1: desaparece estructura vieja
         if (oldStructureRoot != null)
             oldStructureRoot.SetActive(false);

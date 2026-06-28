@@ -1,6 +1,6 @@
-using UnityEngine;
-using TMPro;
 using DG.Tweening;
+using TMPro;
+using UnityEngine;
 
 public class QuestNotificationUI : MonoBehaviour
 {
@@ -12,52 +12,77 @@ public class QuestNotificationUI : MonoBehaviour
     [SerializeField] private TMP_Text hintText;
 
     [Header("Config")]
-    [SerializeField] private string questKeyHint = "C";      // la tecla real de Misiones
-    [SerializeField] private float showTime = 2.4f;
-    [SerializeField] private float inDuration = 0.25f;
-    [SerializeField] private float outDuration = 0.20f;
-    [SerializeField] private Vector2 hiddenOffset = new Vector2(-420f, 0f); // entra desde izquierda
+    [SerializeField] private string questKeyHint = "C";
+    [SerializeField] private float showTime = 2.8f;
+    [SerializeField] private float inDuration = 0.3f;
+    [SerializeField] private float outDuration = 0.22f;
+    [SerializeField] private Vector2 hiddenOffset = new Vector2(-420f, 0f);
 
     private Tween seq;
 
     private void Awake()
     {
-        if (!panel) panel = (RectTransform)transform;
-        if (!canvasGroup) canvasGroup = GetComponent<CanvasGroup>();
+        if (panel == null)
+            panel = (RectTransform)transform;
 
-        // estado inicial
-        canvasGroup.alpha = 0f;
-        canvasGroup.interactable = false;
-        canvasGroup.blocksRaycasts = false;
+        if (canvasGroup == null)
+            canvasGroup = GetComponent<CanvasGroup>();
 
-        panel.anchoredPosition += hiddenOffset;
+        if (canvasGroup == null && panel != null)
+            canvasGroup = panel.GetComponent<CanvasGroup>();
+
+        if (canvasGroup == null && panel != null)
+            canvasGroup = panel.gameObject.AddComponent<CanvasGroup>();
+
+        if (canvasGroup != null)
+        {
+            canvasGroup.alpha = 0f;
+            canvasGroup.interactable = false;
+            canvasGroup.blocksRaycasts = false;
+        }
+
+        if (titleText != null) titleText.text = "";
+        if (bodyText != null) bodyText.text = "";
+        if (hintText != null) hintText.text = "";
+
+        if (panel != null)
+        {
+            panel.anchoredPosition += hiddenOffset;
+            panel.gameObject.SetActive(false);
+        }
     }
 
     public void ShowNewQuest(string questTitle, string extra = "")
     {
-        ShowInternal("Nueva misión", questTitle, extra);
+        ShowInternal("Nueva mision", questTitle, extra);
     }
 
     public void ShowUpdatedQuest(string questTitle, string extra = "")
     {
-        ShowInternal("Misión actualizada", questTitle, extra);
+        ShowInternal("Mision actualizada", questTitle, extra);
     }
 
     private void ShowInternal(string title, string main, string extra)
     {
-        if (titleText) titleText.text = title;
-        if (bodyText) bodyText.text = string.IsNullOrWhiteSpace(extra) ? main : $"{main}\n{extra}";
-        if (hintText) hintText.text = $"Presiona [{questKeyHint}] para ver Misiones";
+        if (panel == null || canvasGroup == null) return;
+
+        panel.gameObject.SetActive(true);
+
+        if (titleText != null)
+            titleText.text = title;
+
+        if (bodyText != null)
+            bodyText.text = string.IsNullOrWhiteSpace(extra) ? main : $"{main}\n{extra}";
+
+        if (hintText != null)
+            hintText.text = $"Presiona [{questKeyHint}] para ver Misiones";
 
         seq?.Kill();
 
-        // reset posición (offscreen)
         Vector2 basePos = panel.anchoredPosition - hiddenOffset;
         panel.anchoredPosition = basePos + hiddenOffset;
-
         canvasGroup.alpha = 0f;
 
-        // animación: slide + fade in, hold, fade out + slide back
         seq = DOTween.Sequence()
             .Append(panel.DOAnchorPos(basePos, inDuration).SetEase(Ease.OutBack))
             .Join(canvasGroup.DOFade(1f, inDuration))
@@ -68,6 +93,8 @@ public class QuestNotificationUI : MonoBehaviour
             {
                 canvasGroup.interactable = false;
                 canvasGroup.blocksRaycasts = false;
+                if (panel != null)
+                    panel.gameObject.SetActive(false);
             });
 
         canvasGroup.interactable = false;

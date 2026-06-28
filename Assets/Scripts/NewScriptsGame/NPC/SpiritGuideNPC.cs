@@ -1,39 +1,50 @@
-using Unity.Cinemachine;
-using Unity.VisualScripting;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 public class SpiritGuideNPC : MonoBehaviour, IInteractable, IHoverable
 {
     [Header("Refs")]
     [SerializeField] private DialogueSystem dialogueSystem;
-    [SerializeField] private Transform headAnchor; // para world bubble (puede ser la cabeza del espíritu)
-    [SerializeField] private IntroController IC;
+    [SerializeField] private Transform headAnchor;
+    [FormerlySerializedAs("IC")]
+    [SerializeField] private IntroController introController;
+    [SerializeField] private World1FlowController world1Flow;
 
-    [Header("Quest")]
+    [Header("Collect Quest")]
     [SerializeField] private QuestDefinition questToStart;
     [SerializeField] private bool giveQuestOnlyOnce = true;
 
+    [Header("Portal Intro Gate")]
+    [SerializeField] private bool requirePortalIntroStarted = true;
+    [SerializeField] private DialogueAsset beforePortalIntroDialogue;
+
+    [Header("Return Quest")]
+    [SerializeField] private QuestDefinition returnToSpiritQuest;
+    [SerializeField] private string returnInteractKey = "npc_guide_return";
+
     [Header("Dialogues")]
-    [SerializeField] private DialogueAsset introDialogue;          // primer diálogo (te explica + te da misión)
-    [SerializeField] private DialogueAsset missingPiecesDialogue;  // si vuelves sin completar
-    [SerializeField] private DialogueAsset completedDialogue;      // si vuelves con todo
+    [SerializeField] private DialogueAsset introDialogue;
+    [SerializeField] private DialogueAsset missingPiecesDialogue;
+    [SerializeField] private DialogueAsset completedDialogue;
 
-    [Header("Portal Assembly (optional)")]
-    [SerializeField] private GameObject portalFixedToEnable; // portal final (inactivo)
-    [SerializeField] private Animator portalAnimator;        // animator del portal final
-    [SerializeField] private string portalAssembleTrigger = "Assemble";
+    [Header("Portal Assembly Cinematic")]
+    [SerializeField] private CinematicDirector cinematicDirector;
+    [SerializeField] private string portalAssemblyCinematicId = "portal_assembly";
 
-    public AudioSource music;
-    public AudioClip clip;
+    [Header("Audio")]
+    [SerializeField] private AudioSource music;
+    [SerializeField] private AudioClip clip;
+
     [Header("State")]
     [SerializeField] private bool questGiven;
+    [SerializeField] private bool portalAssemblyStarted;
 
-
-    private DialogueAsset pendingEndHook; // diálogo que estamos esperando que termine
+    private DialogueAsset pendingEndHook;
+    private bool subscribedToQuestManager;
 
     private void Awake()
     {
-        if (!dialogueSystem)
+        if (dialogueSystem == null)
             dialogueSystem = FindFirstObjectByType<DialogueSystem>();
     }
 
@@ -41,22 +52,53 @@ public class SpiritGuideNPC : MonoBehaviour, IInteractable, IHoverable
     {
         if (dialogueSystem != null)
             dialogueSystem.OnDialogueEnded += HandleDialogueEnded;
+
+        TrySubscribeQuestManager();
     }
 
     private void OnDisable()
     {
         if (dialogueSystem != null)
             dialogueSystem.OnDialogueEnded -= HandleDialogueEnded;
+
+        if (QuestManager.I != null && subscribedToQuestManager)
+            QuestManager.I.OnQuestCompleted -= HandleQuestCompleted;
+
+        subscribedToQuestManager = false;
     }
 
-    public string GetHoverName() => "Espíritu";
+    private void Update()
+    {
+        TrySubscribeQuestManager();
+    }
+
+    public string GetHoverName() => "Espiritu";
+
+    public void GiveCollectQuestFromCinematic()
+    {
+        StartCollectQuestIfNeeded();
+        questGiven = true;
+    }
 
     public void Interact()
     {
         if (dialogueSystem == null) return;
         if (dialogueSystem.IsRunning) return;
+        if (portalAssemblyStarted) return;
 
-        // 1) Primera vez: intro -> al terminar da la quest
+        if (world1Flow == null)
+            world1Flow = FindFirstObjectByType<World1FlowController>();
+        if (world1Flow != null && !world1Flow.CanInteractWithSpirit())
+            return;
+
+        if (requirePortalIntroStarted && !HasPortalIntroStarted())
+        {
+            if (beforePortalIntroDialogue != null)
+                dialogueSystem.StartDialogue(beforePortalIntroDialogue, headAnchor);
+
+            return;
+        }
+
         if (!questGiven)
         {
             pendingEndHook = introDialogue;
@@ -64,30 +106,36 @@ public class SpiritGuideNPC : MonoBehaviour, IInteractable, IHoverable
             return;
         }
 
-        // 2) Ya dio quest: evaluar progreso
         if (QuestManager.I == null || QuestManager.I.ActiveQuest == null)
         {
             dialogueSystem.StartDialogue(missingPiecesDialogue, headAnchor);
             return;
         }
 
-        // Si la activeQuest no es la misma, igual tratar como “missing”
-        if (QuestManager.I.ActiveQuest != questToStart)
+        if (returnToSpiritQuest != null && QuestManager.I.ActiveQuest == returnToSpiritQuest)
         {
-            dialogueSystem.StartDialogue(missingPiecesDialogue, headAnchor);
+            CompleteReturnQuestObjective();
+            pendingEndHook = completedDialogue;
+            dialogueSystem.StartDialogue(completedDialogue, headAnchor);
             return;
         }
 
-        // 3) Si completó -> diálogo final -> al terminar activa portal
-        if (IsQuestCompleted(QuestManager.I.ActiveQuest))
+        if (QuestManager.I.ActiveQuest == questToStart)
         {
-            pendingEndHook = completedDialogue;
-            dialogueSystem.StartDialogue(completedDialogue, headAnchor);
+            if (IsQuestCompleted(questToStart) && returnToSpiritQuest == null)
+            {
+                pendingEndHook = completedDialogue;
+                dialogueSystem.StartDialogue(completedDialogue, headAnchor);
+            }
+            else
+            {
+                dialogueSystem.StartDialogue(missingPiecesDialogue, headAnchor);
+            }
+
+            return;
         }
-        else
-        {
-            dialogueSystem.StartDialogue(missingPiecesDialogue, headAnchor);
-        }
+
+        dialogueSystem.StartDialogue(missingPiecesDialogue, headAnchor);
     }
 
     private void HandleDialogueEnded(DialogueAsset ended)
@@ -95,75 +143,123 @@ public class SpiritGuideNPC : MonoBehaviour, IInteractable, IHoverable
         if (ended == null) return;
         if (ended != pendingEndHook) return;
 
-        // limpiar hook
         var hook = pendingEndHook;
         pendingEndHook = null;
 
-        // si terminó intro -> dar misión
         if (hook == introDialogue)
         {
-            if (!questGiven || !giveQuestOnlyOnce)
-            {
-                if (QuestManager.I != null && questToStart != null)
-                    QuestManager.I.StartQuest(questToStart);
-
-                questGiven = true;
-            }
+            StartCollectQuestIfNeeded();
+            questGiven = true;
             return;
         }
 
-        // si terminó completed -> activar portal
         if (hook == completedDialogue)
-        {
             ActivatePortalAssembly();
-            return;
-        }
+    }
+
+    private void HandleQuestCompleted()
+    {
+        if (portalAssemblyStarted) return;
+        if (QuestManager.I == null) return;
+        if (returnToSpiritQuest == null) return;
+        if (QuestManager.I.ActiveQuest != questToStart) return;
+
+        QuestManager.I.StartQuest(returnToSpiritQuest);
+    }
+
+    private void StartCollectQuestIfNeeded()
+    {
+        if (QuestManager.I == null || questToStart == null) return;
+        if (requirePortalIntroStarted && !HasPortalIntroStarted()) return;
+        if (giveQuestOnlyOnce && questGiven) return;
+        if (QuestManager.I.ActiveQuest == questToStart) return;
+
+        QuestManager.I.StartQuest(questToStart);
+        world1Flow?.NotifyCollectQuestStarted();
+    }
+
+    private bool HasPortalIntroStarted()
+    {
+        return introController != null && introController.HasStarted && introController.spawnedPortal != null;
+    }
+
+    private void CompleteReturnQuestObjective()
+    {
+        if (QuestManager.I == null) return;
+        if (string.IsNullOrWhiteSpace(returnInteractKey)) return;
+
+        QuestManager.I.NotifyInteract(returnInteractKey);
+    }
+
+    private void TrySubscribeQuestManager()
+    {
+        if (subscribedToQuestManager) return;
+        if (QuestManager.I == null) return;
+
+        QuestManager.I.OnQuestCompleted += HandleQuestCompleted;
+        subscribedToQuestManager = true;
     }
 
     private void ActivatePortalAssembly()
     {
-        if (portalFixedToEnable == null)
+        if (portalAssemblyStarted) return;
+
+        if (world1Flow != null && !world1Flow.CanStartPortalAssembly)
         {
-            Debug.LogWarning("[SpiritGuideNPC] portalFixedToEnable es NULL");
+            Debug.LogWarning("[SpiritGuideNPC] El flujo del Mundo 1 aun no permite reconstruir el portal.", this);
             return;
         }
 
-        // 1) Activar el portal
-        IC.spawnedPortal.SetActive(true);
-
-        // 2) Moverlo (ojo: si hay Animator, puede pisar la posición)
-        Vector3 p = IC.spawnedPortal.transform.position;
-        IC.spawnedPortal.transform.position = new Vector3(p.x, 3.61f, p.z);
-
-        // 3) Activar el hijo 0 si existe
-        if (IC.spawnedPortal.transform.childCount > 0)
+        if (introController == null || introController.spawnedPortal == null)
         {
-            var child0 = IC.spawnedPortal.transform.GetChild(0).gameObject;
-            child0.SetActive(true);
-            Debug.Log("[SpiritGuideNPC] Activé hijo 0: " + child0.name);
+            Debug.LogWarning("[SpiritGuideNPC] IntroController o spawnedPortal no estan disponibles");
+            return;
         }
-        else
+
+        if (cinematicDirector == null)
+            cinematicDirector = FindFirstObjectByType<CinematicDirector>();
+
+        if (cinematicDirector != null && cinematicDirector.TryPlay(portalAssemblyCinematicId, introController.spawnedPortal))
         {
-            Debug.LogWarning("[SpiritGuideNPC] portalFixedToEnable no tiene hijos");
+            portalAssemblyStarted = true;
+            world1Flow?.NotifyPortalAssemblyStarted();
+            PlayPortalMusic();
+            return;
         }
+
+        var rebuildSequence = introController.spawnedPortal.GetComponentInChildren<PortalRebuildSequence>(true);
+        if (rebuildSequence != null)
+        {
+            portalAssemblyStarted = true;
+            world1Flow?.NotifyPortalAssemblyStarted();
+            rebuildSequence.Play(introController.spawnedPortal);
+            PlayPortalMusic();
+            return;
+        }
+
+        Debug.LogWarning("[SpiritGuideNPC] No se encontro CinematicDirector ni PortalRebuildSequence para reconstruir el portal");
+    }
+
+    private void PlayPortalMusic()
+    {
+        if (music == null || clip == null) return;
+
         music.clip = clip;
         music.Play();
-
-        // 4) Si quieres animación, re-actívala luego:
-        // if (portalAnimator != null && !string.IsNullOrWhiteSpace(portalAssembleTrigger))
-        //     portalAnimator.SetTrigger(portalAssembleTrigger);
     }
 
     private bool IsQuestCompleted(QuestDefinition quest)
     {
         if (QuestManager.I == null || quest == null) return false;
+        if (QuestManager.I.ActiveQuest != quest) return false;
 
         for (int i = 0; i < quest.objectives.Count; i++)
         {
-            var obj = quest.objectives[i];
-            if (obj.optional) continue;
+            var objective = quest.objectives[i];
+            if (objective.optional) continue;
             if (!QuestManager.I.IsObjectiveDone(i)) return false;
         }
+
         return true;
     }
 }

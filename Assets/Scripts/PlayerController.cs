@@ -18,7 +18,7 @@ public class PlayerController : MonoBehaviour
 
     private float xRotation = 0f;
     private GameObject objectToPickup;
-    private ObjectInteractableDialogue dialogue; // Referencia al di�logo
+    private ObjectInteractableDialogue dialogue; // Referencia al diálogo
 
     void Start()
     {
@@ -85,7 +85,7 @@ public class PlayerController : MonoBehaviour
     {
         if (objectToPickup != null)
         {
-            // Obtener el script de di�logo
+            // Obtener el script de diálogo
             dialogue = objectToPickup.GetComponent<ObjectInteractableDialogue>();
 
             SakuraParticle.gameObject.SetActive(false);
@@ -104,7 +104,7 @@ public class PlayerController : MonoBehaviour
 
             interactMessage.text = "";  // Borrar el mensaje de interactuar
 
-            // Iniciar el di�logo si existe
+            // Iniciar el diálogo si existe
             if (dialogue != null)
             {
                 dialogue.StartDialogue();

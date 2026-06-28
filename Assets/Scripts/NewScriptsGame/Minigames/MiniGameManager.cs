@@ -29,6 +29,13 @@ public class MiniGameManager : MonoBehaviour
     private IMiniGame runningGame;
     private Action<MiniGameResult> onComplete;
     private Action<float> onProgress;
+    private bool sessionActive;
+
+    public event Action<MiniGameDefinition> OnMiniGameStarted;
+    public event Action OnMiniGameSucceeded;
+    public event Action OnMiniGameFailed;
+    public event Action<MiniGameResult> OnMiniGameExited;
+    public bool IsRunning => sessionActive;
 
     private void Awake()
     {
@@ -39,8 +46,9 @@ public class MiniGameManager : MonoBehaviour
 
     public void PlayRandom(MiniGameContext ctx, Action<float> progress01, Action<MiniGameResult> complete)
     {
-        if (runningGame != null) return;
+        if (sessionActive) return;
 
+        sessionActive = true;
         onComplete = complete;
         onProgress = progress01;
 
@@ -48,10 +56,38 @@ public class MiniGameManager : MonoBehaviour
         var chosen = database.PickWeightedRandom(candidates);
         if (chosen == null)
         {
+            sessionActive = false;
             complete?.Invoke(MiniGameResult.Cancel);
             return;
         }
 
+        ShowIntro(chosen, ctx);
+    }
+
+    public void Play(
+        string miniGameId,
+        MiniGameContext ctx,
+        Action<float> progress01,
+        Action<MiniGameResult> complete)
+    {
+        if (sessionActive) return;
+
+        MiniGameDefinition chosen = database != null ? database.Get(miniGameId) : null;
+        if (chosen == null || chosen.miniGamePrefab == null)
+        {
+            Debug.LogWarning($"[MiniGameManager] No existe el minijuego '{miniGameId}'.", this);
+            complete?.Invoke(MiniGameResult.Cancel);
+            return;
+        }
+
+        sessionActive = true;
+        onComplete = complete;
+        onProgress = progress01;
+        ShowIntro(chosen, ctx);
+    }
+
+    private void ShowIntro(MiniGameDefinition chosen, MiniGameContext ctx)
+    {
         bool allowCancel = ui.cancelUses < ui.maxCancelUses; 
 
         EnterUIMode();
@@ -94,6 +130,7 @@ public class MiniGameManager : MonoBehaviour
             p => onProgress?.Invoke(p),
             r => Finish(r)
         );
+        OnMiniGameStarted?.Invoke(def);
     }
 
     public void Finish(MiniGameResult result)
@@ -112,6 +149,13 @@ public class MiniGameManager : MonoBehaviour
 
         ui.Hide();
         ExitUIMode();
+        sessionActive = false;
+
+        if (result == MiniGameResult.Success)
+            OnMiniGameSucceeded?.Invoke();
+        else if (result == MiniGameResult.Fail)
+            OnMiniGameFailed?.Invoke();
+        OnMiniGameExited?.Invoke(result);
         
         var cb = onComplete;
         onComplete = null;
@@ -124,7 +168,7 @@ public class MiniGameManager : MonoBehaviour
     {
         // 1) Bloquea el control del player (mov/look)
         if (lockPlayerWhileMiniGame && player != null)
-            player.SetControlEnabled(false);
+            player.SetControlLocked(PlayerControlLockReason.Minigame, true);
 
         // 2) Cambia Action Map a Minigame (aquí es donde Inventory deja de funcionar)
         if (playerInput != null)
@@ -142,7 +186,7 @@ public class MiniGameManager : MonoBehaviour
 
         // 2) Devuelve control
         if (lockPlayerWhileMiniGame && player != null)
-            player.SetControlEnabled(true);
+            player.SetControlLocked(PlayerControlLockReason.Minigame, false);
 
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;

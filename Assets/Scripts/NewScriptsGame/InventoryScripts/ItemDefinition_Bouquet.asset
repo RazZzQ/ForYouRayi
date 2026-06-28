@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f92c3702e9908544e96b54ff7439ace0, type: 3}
+  m_Name: ItemDefinition_Bouquet
+  m_EditorClassIdentifier: Assembly-CSharp::ItemDefinition
+  itemId: bouquet
+  displayName: Ramo de flores
+  description: Un ramo que se siente familiar.
+  icon: {fileID: 0}
+  auraColor: {r: 0.65, g: 0.78, b: 0.92, a: 1}
+  category: 1
+  importance: 1
+  isKeyItem: 1
+  canEquip: 1
+  canUse: 0
+  canPlace: 0
+  maxStack: 1
+  prefabInHand: {fileID: 3906252290747136804, guid: ec0759b2445dc944a89ad275778469c6, type: 3}
+  placeablePrefab: {fileID: 0}
+  heldLocalPosition: {x: 0.16, y: -0.18, z: -0.95}
+  heldLocalEuler: {x: -81.036, y: 93.522, z: 78.641}
+  heldLocalScale: {x: 0.05, y: 0.05, z: 0.05}

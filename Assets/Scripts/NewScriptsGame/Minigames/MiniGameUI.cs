@@ -3,6 +3,7 @@ using TMPro;
 using UnityEngine.UI;
 using System;
 using UnityEngine.InputSystem;
+using DG.Tweening;
 
 public class MiniGameUI : MonoBehaviour
 {
@@ -12,6 +13,8 @@ public class MiniGameUI : MonoBehaviour
     public TMP_Text difficultyText;
     public Button startButton;
     public Button cancelButton;
+    [SerializeField] private CanvasGroup canvasGroup;
+    [SerializeField] private float fadeDuration = 0.2f;
 
     private Action onStart;
     private Action onCancel;
@@ -22,8 +25,18 @@ public class MiniGameUI : MonoBehaviour
 
     private void Awake()
     {
-        if (root != null) root.SetActive(false);
+        if (root == null)
+            return;
 
+        if (canvasGroup == null)
+            canvasGroup = root.GetComponent<CanvasGroup>();
+        if (canvasGroup == null)
+            canvasGroup = root.AddComponent<CanvasGroup>();
+
+        canvasGroup.alpha = 0f;
+        canvasGroup.interactable = false;
+        canvasGroup.blocksRaycasts = false;
+        root.SetActive(false);
     }
 
     public void ShowIntro(string title, string howTo, Action start, Action cancel, bool allowCancel = true)
@@ -35,17 +48,28 @@ public class MiniGameUI : MonoBehaviour
         if (howToText) howToText.text = howTo;
 
         if (root) root.SetActive(true);
+        if (canvasGroup != null)
+        {
+            canvasGroup.DOKill();
+            canvasGroup.alpha = 0f;
+            canvasGroup.interactable = true;
+            canvasGroup.blocksRaycasts = true;
+            canvasGroup.DOFade(1f, Mathf.Max(0.01f, fadeDuration)).SetUpdate(true);
+        }
 
-        startButton.onClick.RemoveAllListeners();
-        cancelButton.onClick.RemoveAllListeners();
+        if (startButton)
+            startButton.onClick.RemoveAllListeners();
+        if (cancelButton)
+            cancelButton.onClick.RemoveAllListeners();
 
-        startButton.onClick.AddListener(() => onStart?.Invoke());
+        if (startButton)
+            startButton.onClick.AddListener(() => onStart?.Invoke());
         if (cancelButton)
         {
-        cancelButton.gameObject.SetActive(allowCancel);
+            cancelButton.gameObject.SetActive(allowCancel);
 
-        if (allowCancel)
-            cancelButton.onClick.AddListener(() => onCancel?.Invoke());
+            if (allowCancel)
+                cancelButton.onClick.AddListener(() => onCancel?.Invoke());
         }
     }
     public void OnCancelPressed()
@@ -56,7 +80,8 @@ public class MiniGameUI : MonoBehaviour
 
         if (cancelUses >= maxCancelUses)
         {
-            cancelButton.interactable = false;
+            if (cancelButton)
+                cancelButton.interactable = false;
             Debug.Log("Cancel deshabilitado: se alcanzó el límite de intentos.");
         }
     }
@@ -68,8 +93,27 @@ public class MiniGameUI : MonoBehaviour
     
     public void Hide()
     {
-        if (root) root.SetActive(false);
         onStart = null;
         onCancel = null;
+
+        if (root == null)
+            return;
+
+        if (canvasGroup == null)
+        {
+            root.SetActive(false);
+            return;
+        }
+
+        canvasGroup.DOKill();
+        canvasGroup.interactable = false;
+        canvasGroup.blocksRaycasts = false;
+        canvasGroup.DOFade(0f, Mathf.Max(0.01f, fadeDuration))
+            .SetUpdate(true)
+            .OnComplete(() =>
+            {
+                if (root != null)
+                    root.SetActive(false);
+            });
     }
 }

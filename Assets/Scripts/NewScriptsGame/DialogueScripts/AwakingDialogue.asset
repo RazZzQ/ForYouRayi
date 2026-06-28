@@ -1,0 +1,72 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3138016292a95de488923029cb0c20c5, type: 3}
+  m_Name: AwakingDialogue
+  m_EditorClassIdentifier: Assembly-CSharp::DialogueAsset
+  dialogueId: 
+  lockPlayerControl: 1
+  canSkip: 1
+  help: "SINTAXIS DE TAGS (no chocan con TMP):\r\n    - Usa [[...]] para tags del
+    sistema.\r\n    - Puedes usar <color>, <b>, etc. de TextMeshPro normal.\r\n\r\n   
+    TAGS DISPONIBLES (por defecto):\r\n    - [[wait=0.3]]  -> pausa en segundos\r\n   
+    - [[speed=0.02]] -> cambia velocidad del typewriter (delay por letra)\r\n   
+    - [[sfx=click]]  -> reproduce sonido por ID (TagLibrary)\r\n    - [[vfx=spark]] 
+    -> instancia VFX por ID (TagLibrary)\r\n    - [[shake=0.4]]  -> placeholder de
+    sacudida (se conecta luego)\r\n\r\n    MISIONES (recomendado por inspector, no
+    por tags):\r\n    - Usa notifyType/notifyKey en la l\xEDnea:\r\n    QuestInteract:
+    npc_guide\r\n    QuestPuzzleCompleted: puzzle_01\r\n    QuestCollect: portal_piece
+    (notifyAmount=2)\r\n\r\n    VISTAS:\r\n    - showInWorld = true  -> burbuja 3D
+    (sigue al headAnchor del NPC)\r\n    - showInWorld = false -> panel UI\r\n\r\n   
+    INPUT:\r\n    - La acci\xF3n AdvanceDialogue (E o Click) hace:\r\n    1) si est\xE1
+    escribiendo -> completa la l\xEDnea\r\n    2) si ya termin\xF3 -> avanza a la
+    siguiente l\xEDnea\r\n    "
+  lines:
+  - speakerName: Player
+    isPlayer: 1
+    text: Mmm...
+    showInWorld: 0
+    autoAdvanceTime: 2
+    notifyType: 0
+    notifyKey: 
+    notifyAmount: 0
+  - speakerName: Player
+    isPlayer: 1
+    text: "\xBFD\xF3nde... estoy?"
+    showInWorld: 0
+    autoAdvanceTime: 2
+    notifyType: 0
+    notifyKey: 
+    notifyAmount: 0
+  - speakerName: Player
+    isPlayer: 1
+    text: Mi cabeza...
+    showInWorld: 0
+    autoAdvanceTime: 2
+    notifyType: 0
+    notifyKey: 
+    notifyAmount: 0
+  - speakerName: Player
+    isPlayer: 1
+    text: "Siento como si hubiera estado so\xF1ando por mucho tiempo..."
+    showInWorld: 0
+    autoAdvanceTime: 2
+    notifyType: 0
+    notifyKey: 
+    notifyAmount: 0
+  - speakerName: Player
+    isPlayer: 1
+    text: Pero este lugar... no se siente desconocido.
+    showInWorld: 0
+    autoAdvanceTime: 2
+    notifyType: 0
+    notifyKey: 
+    notifyAmount: 0

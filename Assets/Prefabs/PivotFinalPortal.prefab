@@ -688,6 +688,37 @@ MeshCollider:
   m_Convex: 1
   m_CookingOptions: 30
   m_Mesh: {fileID: -8599187902148112999, guid: 6ab65ef6bb47feb43a3823c4b4a41ff5, type: 3}
+--- !u!1 &1704397433447600950
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5596301459972325147}
+  m_Layer: 0
+  m_Name: PortalCenter
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5596301459972325147
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1704397433447600950}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 3.99, z: 0}
+  m_LocalScale: {x: 5.1511, y: 4.8853, z: 2.2621}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1809308812079250828}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1811817171399054559
 GameObject:
   m_ObjectHideFlags: 0
@@ -5766,7 +5797,7 @@ Transform:
   m_GameObject: {fileID: 2071427560307639480}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: -0.7071068, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: 3.73, z: 0}
   m_LocalScale: {x: 0.27, y: 0.27, z: 0.27}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -6094,6 +6125,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PortalPieceId
   itemId: portalpiece_04
+  unlockSequence: []
+  delayBetweenSteps: 0.45
+  keepCompletedStepsAfterFailure: 1
 --- !u!64 &4413801450038105251
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -10964,10 +10998,12 @@ GameObject:
   - component: {fileID: 1198841649611724867}
   - component: {fileID: 6555892120055855945}
   - component: {fileID: 6891104510541859233}
+  - component: {fileID: 2322483859666445219}
+  - component: {fileID: 2757537872320788075}
   m_Layer: 7
   m_Name: PivotFinalPortal
   m_TagString: PortalFixed
-  m_Icon: {fileID: 0}
+  m_Icon: {fileID: 5132851093641282708, guid: 0000000000000000d000000000000000, type: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
@@ -10980,11 +11016,13 @@ Transform:
   m_GameObject: {fileID: 3125472228888516014}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.68, y: -5.33, z: -2.05}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 6947982686887799597}
+  - {fileID: 6479187758630114857}
+  - {fileID: 5596301459972325147}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &1198841649611724867
@@ -11002,7 +11040,7 @@ BoxCollider:
     serializedVersion: 2
     m_Bits: 64
   m_LayerOverridePriority: 0
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
@@ -11047,11 +11085,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a0e60ae72f037a84eaf4f4888876c6db, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PortalCrash
+  itemDatabase: {fileID: 11400000, guid: 54daea4582c911e44aac43c20cebf488, type: 2}
   lockChildName: BloqAndUnbloqCubeShader
   portalFixed: {fileID: 6947982686887799597}
   extraBodyToHide: []
+  hidePortalFixedOnImpact: 0
   rootColliderToTrigger: {fileID: 1198841649611724867}
   setRootColliderTriggerOnImpact: 1
+  keepRootColliderTriggerWhenRebuilt: 1
   snapToGroundOnSpawn: 1
   groundMask:
     serializedVersion: 2
@@ -11081,7 +11122,122 @@ MonoBehaviour:
   pieceLinearDamping: 0.2
   pieceAngularDamping: 0.05
   pieceCollision: 2
+  ignorePortalCollisionOnLaunch: 1
+  collisionRestoreDelay: 1.15
+  safeRestoreDistance: 3.5
+  useDistanceBasedCollisionRestore: 1
+  collisionRestoreMaxWait: 3
+  launchSpawnPadding: 0.28
+  minimumOutwardLaunchDistance: 0.85
+  pieceLaunchStagger: 0.06
+  radialDirectionRandomAngle: 10
+  launchVerticalModifier: 0.55
+  launchForceRandomness: 0.18
+  maxLaunchVelocity: 15
+  launchTorqueRandomness: 0.35
   convexDisableDelay: 1
+--- !u!114 &2322483859666445219
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3125472228888516014}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 309a89a776be43d4935a621104047fa7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PortalRebuildSequence
+  portalRoot: {fileID: 3125472228888516014}
+  portalCrash: {fileID: 6891104510541859233}
+  portalVisualRoot: {fileID: 6947982686887799597}
+  activatePortalRoot: 1
+  restoreCrashPortalCollision: 1
+  forceRebuiltY: 1
+  rebuiltY: -0.35
+  assemblyPieces:
+  - {fileID: 7895723329561721748}
+  - {fileID: 6136572980815010808}
+  - {fileID: 3139604632061763667}
+  - {fileID: 6649351102257404856}
+  - {fileID: 6444370292320646809}
+  - {fileID: 8504064508754189807}
+  collectDirectChildrenWhenEmpty: 1
+  pieceStartOffset: {x: 0, y: 3, z: 0}
+  pieceDelay: 0.12
+  pieceMoveDuration: 0.55
+  pieceMoveEase: 9
+  travelTrigger: {fileID: 945688031316075099}
+  solidColliders:
+  - {fileID: 17342028048143103}
+  - {fileID: 1022269231745194636}
+  - {fileID: 6541837366143344288}
+  - {fileID: 5991206925526799782}
+  - {fileID: 3136861114211051935}
+  - {fileID: 4413801450038105251}
+  - {fileID: 8914212156031856513}
+  - {fileID: 746655870952145442}
+  - {fileID: 4621212308589597480}
+  - {fileID: 561260868867649059}
+  - {fileID: 1513557345585758713}
+  - {fileID: 3651608810069336413}
+  - {fileID: 189288384598108204}
+  - {fileID: 3932285164426478403}
+  - {fileID: 6659313198015669051}
+  - {fileID: 808906477111426520}
+  - {fileID: 3552885935851441478}
+  - {fileID: 42033456872942339}
+  - {fileID: 1408697340860768206}
+  - {fileID: 4331834809178189757}
+  rebuildVfx: []
+  activeVfx: []
+  portalLight: {fileID: 7518427989930588013}
+  activeLightIntensity: 4
+  lightFadeDuration: 0.45
+  audioSource: {fileID: 0}
+  rebuildClip: {fileID: 0}
+  activeClip: {fileID: 0}
+  onRebuildStarted:
+    m_PersistentCalls:
+      m_Calls: []
+  onPortalActivated:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!114 &2757537872320788075
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3125472228888516014}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 21e722ee7ef54111b8a1939b7d4a44e4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PortalAbsorptionSequence
+  portalCenter: {fileID: 5596301459972325147}
+  playerController: {fileID: 0}
+  characterController: {fileID: 0}
+  fadeCanvas: {fileID: 0}
+  pullDuration: 1.35
+  liftHeight: 1.2
+  shrinkScale: 0.25
+  pullEase: 10
+  absorptionVfx: []
+  portalLight: {fileID: 0}
+  lightPulseIntensity: 7
+  audioSource: {fileID: 0}
+  absorptionClip: {fileID: 0}
+  loadSceneOnComplete: 0
+  sceneToLoad: 
+  fadeDuration: 0.45
+  restorePlayerWhenNoSceneLoad: 1
+  onAbsorptionStarted:
+    m_PersistentCalls:
+      m_Calls: []
+  onAbsorptionCompleted:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!1 &3126388295841023957
 GameObject:
   m_ObjectHideFlags: 0
@@ -11656,6 +11812,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PortalPieceId
   itemId: portalpiece_03
+  unlockSequence: []
+  delayBetweenSteps: 0.45
+  keepCompletedStepsAfterFailure: 1
 --- !u!64 &3136861114211051935
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -12220,6 +12379,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PortalPieceId
   itemId: portalpiece_05
+  unlockSequence: []
+  delayBetweenSteps: 0.45
+  keepCompletedStepsAfterFailure: 1
 --- !u!64 &8914212156031856513
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -18466,6 +18628,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PortalPieceId
   itemId: portalpiece_06
+  unlockSequence: []
+  delayBetweenSteps: 0.45
+  keepCompletedStepsAfterFailure: 1
 --- !u!64 &746655870952145442
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -24122,6 +24287,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PortalPieceId
   itemId: portalpiece_01
+  unlockSequence: []
+  delayBetweenSteps: 0.45
+  keepCompletedStepsAfterFailure: 1
 --- !u!64 &17342028048143103
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -34146,6 +34314,76 @@ ParticleSystemRenderer:
   m_MeshWeighting1: 1
   m_MeshWeighting2: 1
   m_MeshWeighting3: 1
+--- !u!1 &9032852328606507409
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6479187758630114857}
+  - component: {fileID: 945688031316075099}
+  - component: {fileID: 2921658707243157148}
+  m_Layer: 0
+  m_Name: Trigger Portal Abduction
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6479187758630114857
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9032852328606507409}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0.26, y: 4.02, z: -3.77}
+  m_LocalScale: {x: 5.1511, y: 4.8853, z: 2.2621}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1809308812079250828}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &945688031316075099
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9032852328606507409}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1, y: 1, z: 1}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &2921658707243157148
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9032852328606507409}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f73f191c38fb4fd1a22bb1f70a006696, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PortalAbsorptionTrigger
+  absorptionSequence: {fileID: 2757537872320788075}
+  onlyWhenPortalActive: 1
+  rebuildSequence: {fileID: 2322483859666445219}
+  playerTag: Player
 --- !u!1 &9091970861693748048
 GameObject:
   m_ObjectHideFlags: 0
@@ -34344,6 +34582,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PortalPieceId
   itemId: portalpiece_02
+  unlockSequence: []
+  delayBetweenSteps: 0.45
+  keepCompletedStepsAfterFailure: 1
 --- !u!64 &6541837366143344288
 MeshCollider:
   m_ObjectHideFlags: 0

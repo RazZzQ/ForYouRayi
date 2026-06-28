@@ -51,7 +51,7 @@ public class CatController : MonoBehaviour
     }
     private void Move()
     {
-        // Direcci�n relativa a la c�mara
+        // Dirección relativa a la cámara
         Vector3 camForward = cameraTransform.forward;
         camForward.y = 0;
         Vector3 camRight = cameraTransform.right;
@@ -67,7 +67,7 @@ public class CatController : MonoBehaviour
         Vector3 horizontalVelocity = new Vector3(moveDirection.x * moveSpeed, rb.linearVelocity.y, moveDirection.z * moveSpeed);
         rb.linearVelocity = horizontalVelocity;
 
-        // Rotaci�n hacia la direcci�n de movimiento
+        // Rotación hacia la dirección de movimiento
         if (moveDirection.sqrMagnitude > 0.01f)
         {
             Quaternion targetRot = Quaternion.LookRotation(moveDirection);

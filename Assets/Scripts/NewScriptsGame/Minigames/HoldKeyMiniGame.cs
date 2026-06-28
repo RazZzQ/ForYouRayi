@@ -1,64 +1,69 @@
+using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using System;
 
-public class HoldKeyMiniGame : MonoBehaviour, IMiniGame
+public class HoldKeyMiniGame : MonoBehaviour, IMiniGame, IMinigameInputReceiver
 {
     [Header("Config")]
-    public Key key = Key.E;
     public float holdTime = 2f;
 
-    float t;
-    bool running;
-
-    Action<float> onProgress;
-    Action<MiniGameResult> onFinished;
+    private float elapsed;
+    private bool running;
+    private bool submitHeld;
+    private Action<float> onProgress;
+    private Action<MiniGameResult> onFinished;
 
     public void Begin(
-        MiniGameContext ctx,
+        MiniGameContext context,
         Action<float> onProgress01,
-        Action<MiniGameResult> onFinished)
+        Action<MiniGameResult> finished)
     {
-        this.onProgress = onProgress01;
-        this.onFinished = onFinished;
-
-        t = 0f;
+        onProgress = onProgress01;
+        onFinished = finished;
+        elapsed = 0f;
+        submitHeld = false;
         running = true;
-
+        MinigameInputRouter.Current = this;
         onProgress?.Invoke(0f);
     }
 
-    void Update()
+    private void Update()
     {
-        if (!running) return;
-
-        var kb = Keyboard.current;
-        if (kb == null) return;
-
-        // cancelar
-        if (kb.escapeKey.wasPressedThisFrame)
-        {
-            running = false;
-            onFinished?.Invoke(MiniGameResult.Cancel);
+        if (!running || !submitHeld)
             return;
-        }
 
-        if (kb[key].isPressed)
-        {
-            t += Time.deltaTime;
-            float p = Mathf.Clamp01(t / holdTime);
-            onProgress?.Invoke(p);
+        elapsed += Time.deltaTime;
+        float progress = Mathf.Clamp01(elapsed / Mathf.Max(0.01f, holdTime));
+        onProgress?.Invoke(progress);
 
-            if (p >= 1f)
-            {
-                running = false;
-                onFinished?.Invoke(MiniGameResult.Success);
-            }
-        }
+        if (progress >= 1f)
+            Finish(MiniGameResult.Success);
+    }
+
+    public void OnMinigameSubmit(InputAction.CallbackContext context)
+    {
+        if (running)
+            submitHeld = !context.canceled;
+    }
+
+    public void OnMinigameCancel(InputAction.CallbackContext context)
+    {
+        if (running && context.performed)
+            Finish(MiniGameResult.Cancel);
     }
 
     public void ForceClose()
     {
         running = false;
+        submitHeld = false;
+        if (ReferenceEquals(MinigameInputRouter.Current, this))
+            MinigameInputRouter.Current = null;
+    }
+
+    private void Finish(MiniGameResult result)
+    {
+        if (!running) return;
+        running = false;
+        onFinished?.Invoke(result);
     }
 }

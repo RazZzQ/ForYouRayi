@@ -4,7 +4,7 @@ using UnityEngine.UI;
 using DG.Tweening;
 using System;
 
-public class MG_TimingOrbs : MonoBehaviour, IMiniGame
+public class MG_TimingOrbs : MonoBehaviour, IMiniGame, IMinigameInputReceiver
 {
     [Header("UI Refs")]
     [SerializeField] private RectTransform rootRect;
@@ -103,6 +103,7 @@ public class MG_TimingOrbs : MonoBehaviour, IMiniGame
         ApplyTuning();
 
         running = true;
+        MinigameInputRouter.Current = this;
         hitsDone = 0;
         errors = 0;
 
@@ -135,6 +136,8 @@ public class MG_TimingOrbs : MonoBehaviour, IMiniGame
     {
         if (!gameObject) return;
         running = false;
+        if (ReferenceEquals(MinigameInputRouter.Current, this))
+            MinigameInputRouter.Current = null;
 
         if (rootCanvas != null)
         {
@@ -153,12 +156,6 @@ public class MG_TimingOrbs : MonoBehaviour, IMiniGame
     {
         if (!running) return;
 
-        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-        {
-            Finish(MiniGameResult.Fail);
-            return;
-        }
-
         // Si estamos en delay entre orbes
         if (delayTimer > 0f)
         {
@@ -171,18 +168,20 @@ public class MG_TimingOrbs : MonoBehaviour, IMiniGame
         }
 
         // Input primero (evalúa con lastOrbPos = lo que el player vio)
-        bool pressed =
-            (Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame) ||
-            (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame);
-
-        if (pressed)
-        {
-            EvaluatePress();
-            return;
-        }
-
         // Mover orbe
         UpdateOrbMovement();
+    }
+
+    public void OnMinigameSubmit(InputAction.CallbackContext context)
+    {
+        if (running && context.performed && delayTimer <= 0f)
+            EvaluatePress();
+    }
+
+    public void OnMinigameCancel(InputAction.CallbackContext context)
+    {
+        if (running && context.performed)
+            Finish(MiniGameResult.Fail);
     }
 
     private void ApplyTuning()

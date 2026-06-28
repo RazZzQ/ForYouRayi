@@ -49,7 +49,7 @@ Material:
     - _BW_Strength: 1
     - _BlurAmount: 1
     - _BlurRadius: 8
-    - _DissolveAmount: 1
+    - _DissolveAmount: 0
     - _EdgeEmissionIntensity: 200
     - _EdgeWidth: 0
     - _Metallic: 0

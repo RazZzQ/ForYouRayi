@@ -10,6 +10,12 @@ public class QuestChain : MonoBehaviour
 
     private void Start()
     {
+        if (QuestManager.I == null)
+        {
+            Debug.LogWarning("QuestChain: QuestManager no está disponible.");
+            return;
+        }
+
         StartAt(startIndex);
         QuestManager.I.OnQuestCompleted += Advance;
     }
@@ -23,7 +29,7 @@ public class QuestChain : MonoBehaviour
     public void StartAt(int index)
     {
         currentIndex = Mathf.Clamp(index, 0, Mathf.Max(0, chain.Count - 1));
-        if (chain.Count > 0)
+        if (chain.Count > 0 && QuestManager.I != null)
             QuestManager.I.StartQuest(chain[currentIndex]);
     }
 
@@ -31,6 +37,8 @@ public class QuestChain : MonoBehaviour
     {
         currentIndex++;
         if (currentIndex >= chain.Count) return; // fin
+        if (QuestManager.I == null) return;
+
         QuestManager.I.StartQuest(chain[currentIndex]);
     }
 }

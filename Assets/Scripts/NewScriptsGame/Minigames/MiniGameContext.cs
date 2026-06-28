@@ -8,4 +8,6 @@ public class MiniGameContext
     public int difficulty = 1;    // 1..n
     public Transform player;      // opcional
     public string targetId;       // id de pieza u objetivo
+    public int stepIndex;
+    public int stepCount = 1;
 }

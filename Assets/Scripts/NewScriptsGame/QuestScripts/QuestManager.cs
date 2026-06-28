@@ -8,9 +8,8 @@ public class QuestManager : MonoBehaviour
 
     [Header("Runtime")]
     public QuestDefinition ActiveQuest { get; private set; }
-    public List<QuestDefinition> QuestLog { get; private set; } = new(); // aceptadas
+    public List<QuestDefinition> QuestLog { get; private set; } = new();
 
-    // objectiveIndex -> current
     private readonly Dictionary<int, int> progress = new();
     private readonly HashSet<int> startedObjectives = new();
     private bool completed;
@@ -19,18 +18,26 @@ public class QuestManager : MonoBehaviour
     public event Action OnQuestProgressChanged;
     public event Action OnQuestCompleted;
 
-    public event Action<string> OnQuestAdded;     // pasa el título o id
-    public event Action<string> OnQuestUpdated;   // pasa el título o id
+    public event Action<string> OnQuestAdded;
+    public event Action<string> OnQuestUpdated;
+
     private void Awake()
     {
-        if (I != null) { Destroy(gameObject); return; }
+        if (I != null)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
         I = this;
         DontDestroyOnLoad(gameObject);
     }
+
     public void StartQuest(QuestDefinition quest)
     {
         ActiveQuest = quest;
-        if (quest != null && !QuestLog.Contains(quest)) QuestLog.Add(quest);
+        if (quest != null && !QuestLog.Contains(quest))
+            QuestLog.Add(quest);
 
         progress.Clear();
         startedObjectives.Clear();
@@ -45,39 +52,41 @@ public class QuestManager : MonoBehaviour
         OnQuestChanged?.Invoke();
         OnQuestProgressChanged?.Invoke();
 
-        // ✅ popup “Nueva misión”
         if (ActiveQuest != null)
-        OnQuestAdded?.Invoke(ActiveQuest.title);
+            OnQuestAdded?.Invoke(ActiveQuest.title);
     }
 
-    public int GetObjectiveCurrent(int index) => progress.TryGetValue(index, out var v) ? v : 0;
+    public int GetObjectiveCurrent(int index) => progress.TryGetValue(index, out var value) ? value : 0;
 
     public bool IsObjectiveDone(int index)
     {
         if (ActiveQuest == null) return false;
-        var obj = ActiveQuest.objectives[index];
-        int req = Mathf.Max(1, obj.required);
-        return GetObjectiveCurrent(index) >= req;
+        if (index < 0 || index >= ActiveQuest.objectives.Count) return false;
+
+        var objective = ActiveQuest.objectives[index];
+        int required = Mathf.Max(1, objective.required);
+        return GetObjectiveCurrent(index) >= required;
     }
 
     public bool IsObjectiveVisible(int index)
     {
         if (ActiveQuest == null) return false;
-        var obj = ActiveQuest.objectives[index];
+        if (index < 0 || index >= ActiveQuest.objectives.Count) return false;
 
-        if (obj.hiddenUntilCompleted) return IsObjectiveDone(index);
-        if (!obj.hiddenUntilStarted) return true;
+        var objective = ActiveQuest.objectives[index];
+
+        if (objective.hiddenUntilCompleted) return IsObjectiveDone(index);
+        if (!objective.hiddenUntilStarted) return true;
 
         return startedObjectives.Contains(index) || GetObjectiveCurrent(index) > 0;
     }
 
-    // ----------------- Gameplay Notify (eventos) -----------------
     public void NotifyCollect(string itemId, int amount = 1) => Notify(ObjectiveType.Collect, itemId, amount);
-    public void NotifyInteract(string targetId)              => Notify(ObjectiveType.Interact, targetId, 1);
-    public void NotifyPuzzleCompleted(string puzzleId)       => Notify(ObjectiveType.CompletePuzzle, puzzleId, 1);
-    public void NotifyReachZone(string zoneId)               => Notify(ObjectiveType.ReachZone, zoneId, 1);
-    public void NotifyKill(string enemyId, int amount = 1)   => Notify(ObjectiveType.Kill, enemyId, amount);
-    public void NotifyWait(string timerId, int seconds)      => Notify(ObjectiveType.WaitSeconds, timerId, seconds);
+    public void NotifyInteract(string targetId) => Notify(ObjectiveType.Interact, targetId, 1);
+    public void NotifyPuzzleCompleted(string puzzleId) => Notify(ObjectiveType.CompletePuzzle, puzzleId, 1);
+    public void NotifyReachZone(string zoneId) => Notify(ObjectiveType.ReachZone, zoneId, 1);
+    public void NotifyKill(string enemyId, int amount = 1) => Notify(ObjectiveType.Kill, enemyId, amount);
+    public void NotifyWait(string timerId, int seconds) => Notify(ObjectiveType.WaitSeconds, timerId, seconds);
 
     private void Notify(ObjectiveType type, string key, int amount)
     {
@@ -87,50 +96,50 @@ public class QuestManager : MonoBehaviour
 
         for (int i = 0; i < ActiveQuest.objectives.Count; i++)
         {
-            var obj = ActiveQuest.objectives[i];
-            if (obj.type != type) continue;
-            if (!string.Equals(obj.key, key, StringComparison.Ordinal)) continue;
+            var objective = ActiveQuest.objectives[i];
+            if (objective.type != type) continue;
+            if (!string.Equals(objective.key, key, StringComparison.Ordinal)) continue;
 
             startedObjectives.Add(i);
 
-            int req = Mathf.Max(1, obj.required);
-            int cur = GetObjectiveCurrent(i);
-            if (cur >= req) continue;
+            int required = Mathf.Max(1, objective.required);
+            int current = GetObjectiveCurrent(i);
+            if (current >= required) continue;
 
-            cur = Mathf.Min(req, cur + Mathf.Max(1, amount));
-            progress[i] = cur;
+            current = Mathf.Min(required, current + Mathf.Max(1, amount));
+            progress[i] = current;
             changed = true;
 
-            // ✅ popup “Misión actualizada” (texto amigable)
-            // si tu label ya tiene algo bonito, úsalo:
-            string label = string.IsNullOrWhiteSpace(obj.label) ? ActiveQuest.title : obj.label;
-            OnQuestUpdated?.Invoke($"{label} ({cur}/{req})");
+            string label = string.IsNullOrWhiteSpace(objective.label) ? ActiveQuest.title : objective.label;
+            OnQuestUpdated?.Invoke($"{label} ({current}/{required})");
         }
 
-        if (changed)
-        {
-            OnQuestProgressChanged?.Invoke();
-            CheckCompletion();
-        }
+        if (!changed) return;
+
+        OnQuestProgressChanged?.Invoke();
+        CheckCompletion();
     }
 
     private void CheckCompletion()
     {
+        if (ActiveQuest == null) return;
+
         for (int i = 0; i < ActiveQuest.objectives.Count; i++)
         {
-            var obj = ActiveQuest.objectives[i];
-            if (obj.optional) continue; // opcional NO bloquea final
+            var objective = ActiveQuest.objectives[i];
+            if (objective.optional) continue;
             if (!IsObjectiveDone(i)) return;
         }
 
         completed = true;
+
+        string completedTitle = ActiveQuest.title;
+        if (!string.IsNullOrWhiteSpace(completedTitle))
+            OnQuestUpdated?.Invoke($"Completado: {completedTitle}");
+
         OnQuestCompleted?.Invoke();
-        // ✅ popup final
-        if (ActiveQuest != null)
-        OnQuestUpdated?.Invoke($"Completado: {ActiveQuest.title}");
     }
 
-    // ----------------- Guardado rápido (opcional) -----------------
     [Serializable]
     private class SaveData
     {
@@ -148,7 +157,8 @@ public class QuestManager : MonoBehaviour
         for (int i = 0; i < ActiveQuest.objectives.Count; i++)
             data.currents.Add(GetObjectiveCurrent(i));
 
-        foreach (var idx in startedObjectives) data.started.Add(idx);
+        foreach (var index in startedObjectives)
+            data.started.Add(index);
 
         PlayerPrefs.SetString("QUEST_SAVE", JsonUtility.ToJson(data));
         PlayerPrefs.Save();
@@ -169,9 +179,9 @@ public class QuestManager : MonoBehaviour
             progress[i] = data.currents[i];
 
         startedObjectives.Clear();
-        foreach (var idx in data.started) startedObjectives.Add(idx);
+        foreach (var index in data.started)
+            startedObjectives.Add(index);
 
         OnQuestProgressChanged?.Invoke();
     }
 }
-

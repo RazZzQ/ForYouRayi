@@ -7,6 +7,14 @@ public class MiniGameDatabase : ScriptableObject
 {
     public List<MiniGameDefinition> games;
 
+    public MiniGameDefinition Get(string id)
+    {
+        if (string.IsNullOrWhiteSpace(id) || games == null)
+            return null;
+
+        return games.Find(game => game != null && game.id == id);
+    }
+
     public List<MiniGameDefinition> Filter(MiniGameContext ctx)
     {
         if (games == null) return new();

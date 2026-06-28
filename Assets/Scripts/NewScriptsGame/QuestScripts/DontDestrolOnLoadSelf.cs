@@ -19,6 +19,6 @@ public class DontDestrolOnLoadSelf : MonoBehaviour
             }
         }
 
-        DontDestroyOnLoad(gameObject);
+        DontDestroyOnLoad(transform.root.gameObject);
     }
 }

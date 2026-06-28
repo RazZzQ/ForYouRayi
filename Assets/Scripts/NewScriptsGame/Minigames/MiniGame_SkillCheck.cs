@@ -3,11 +3,15 @@ using UnityEngine.InputSystem;
 using System;
 using DG.Tweening;
 using UnityEngine.UI;
+using TMPro;
 
 public class MiniGame_SkillCheck : MonoBehaviour, IMiniGame, IMinigameInputReceiver
 {
     [Header("Hit Window")]
     [SerializeField] private float hitToleranceDeg = 2.0f;
+    [SerializeField] private float successTolerancePixels = 5f;
+    [Range(0f, 0.05f)]
+    [SerializeField] private float successToleranceNormalized = 0.008f;
 
     [Header("Spawn Delay")]
     [SerializeField] private float spawnDelay = 0.12f; // 0.08–0.18 se siente bien
@@ -23,6 +27,15 @@ public class MiniGame_SkillCheck : MonoBehaviour, IMiniGame, IMinigameInputRecei
     [SerializeField] private float avoidNeedleHard = 70f;
 
     [SerializeField] private int maxSpawnTries = 80;
+
+    [Header("Skill Check Fairness")]
+    [Range(0f, 0.5f)]
+    [SerializeField] private float minZoneSpacingNormalized = 0.18f;
+    [SerializeField] private float minReactionTime = 0.5f;
+    [SerializeField] private float minTimeBetweenChecks = 0.28f;
+    [SerializeField] private float graceWindowAfterSuccess = 0.18f;
+    [SerializeField] private bool preventImpossiblePatterns = true;
+    [SerializeField] private bool failDoesNotResetAllProgressIfUnfair = true;
 
     [Header("Refs")]
     [SerializeField] private RectTransform rootRect;
@@ -59,6 +72,8 @@ public class MiniGame_SkillCheck : MonoBehaviour, IMiniGame, IMinigameInputRecei
 
     [Tooltip("Success ahora BAJA progreso si presionas dentro.")]
     [SerializeField] private float penaltyPressOnSuccess = 0.18f;
+    [SerializeField] private bool successZoneCountsAsHit = true;
+    [SerializeField] private float gainSuccess = 0.28f;
 
     [Tooltip("Si la aguja se pasa de Perfect sin presionar, pierde progreso.")]
     [SerializeField] private float penaltyPassPerfect = 0.20f;
@@ -79,6 +94,7 @@ public class MiniGame_SkillCheck : MonoBehaviour, IMiniGame, IMinigameInputRecei
 
     [Header("Debug")]
     [SerializeField] private bool debugLogPress = false;
+    [SerializeField] private bool debugVisualBounds = false;
 
     [Header("Debug Marker (UI)")]
     [SerializeField] private RectTransform debugMarker;
@@ -99,6 +115,13 @@ public class MiniGame_SkillCheck : MonoBehaviour, IMiniGame, IMinigameInputRecei
 
     [SerializeField] private float shakeTime = 0.18f;
     [SerializeField] private float shakeStrength = 12f;
+
+    [Header("Feedback Audio / Progress")]
+    [SerializeField] private AudioSource feedbackAudioSource;
+    [SerializeField] private AudioClip successClip;
+    [SerializeField] private AudioClip failClip;
+    [SerializeField] private TMP_Text progressText;
+    [SerializeField] private TMP_Text stepText;
 
     private MiniGameContext ctx;
     private Action<float> onProgress;
@@ -128,6 +151,9 @@ public class MiniGame_SkillCheck : MonoBehaviour, IMiniGame, IMinigameInputRecei
     private float lastTargetSpan;
     private float spawnTimer;
     private bool spawnQueued;
+    private bool submitQueued;
+    private int lastEvaluatedFrame = -1;
+    private bool currentPatternSafe = true;
 
     public void Begin(MiniGameContext ctx, Action<float> onProgress01, Action<MiniGameResult> onFinished)
     {
@@ -139,6 +165,9 @@ public class MiniGame_SkillCheck : MonoBehaviour, IMiniGame, IMinigameInputRecei
 
         progress01 = 0f;
         running = true;
+        submitQueued = false;
+        lastEvaluatedFrame = -1;
+        MinigameInputRouter.Current = this;
         if (needlePivot != null)
             needlePivot.localEulerAngles = Vector3.zero;
 
@@ -167,6 +196,7 @@ public class MiniGame_SkillCheck : MonoBehaviour, IMiniGame, IMinigameInputRecei
         }
 
         onProgress?.Invoke(progress01);
+        UpdateProgressLabels();
     }
 
     public void ForceClose()
@@ -174,6 +204,8 @@ public class MiniGame_SkillCheck : MonoBehaviour, IMiniGame, IMinigameInputRecei
         if (!gameObject) return;
 
         running = false;
+        if (ReferenceEquals(MinigameInputRouter.Current, this))
+            MinigameInputRouter.Current = null;
 
         if (rootCanvas != null)
         {
@@ -191,16 +223,14 @@ public class MiniGame_SkillCheck : MonoBehaviour, IMiniGame, IMinigameInputRecei
     {
         if (!running) return;
         if (!ctx.performed) return;
-        if (spawnQueued) return; // durante delay no aceptas input
-
-        EvaluatePress();
+        if (spawnQueued) return;
+        submitQueued = true;
     }
 
     public void OnMinigameCancel(InputAction.CallbackContext ctx)
     {
-        // opcional: salir con Escape / B / etc
-        // if (!ctx.performed) return;
-        // Finish(MiniGameResult.Fail);
+        if (running && ctx.performed)
+            Finish(MiniGameResult.Fail);
     }
 
 
@@ -224,19 +254,22 @@ public class MiniGame_SkillCheck : MonoBehaviour, IMiniGame, IMinigameInputRecei
             return;
         }
 
-        // Input (lo que el jugador ve)
-        bool pressed =
-            (Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame) ||
-            (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame);
-
-        if (pressed)
-        {
-            EvaluatePress();
-            return;
-        }
-
         // Pasarse sin presionar
-        CheckPassWithoutPress();
+        if (!submitQueued)
+            CheckPassWithoutPress();
+    }
+
+    private void LateUpdate()
+    {
+        if (!running || spawnQueued || !submitQueued)
+            return;
+
+        submitQueued = false;
+        if (lastEvaluatedFrame == Time.frameCount)
+            return;
+
+        lastEvaluatedFrame = Time.frameCount;
+        EvaluatePress();
     }
 
     private void RotateNeedle()
@@ -254,7 +287,12 @@ public class MiniGame_SkillCheck : MonoBehaviour, IMiniGame, IMinigameInputRecei
     private float GetNeedleAngleUI()
     {
         if (needlePivot == null) return 0f;
-        return NormalizeAngle(needlePivot.localEulerAngles.z);
+
+        Transform visualTip = needleTip != null ? needleTip : needlePivot;
+        Vector3 worldPoint = needleTip != null
+            ? visualTip.position
+            : needlePivot.TransformPoint(Vector3.up * Mathf.Max(1f, needlePivot.rect.height * 0.5f));
+        return GetScreenAngleFromRingCenter(worldPoint);
     }
 
     private bool IsNeedleInCenteredArc(float centerDeg, float spanDeg)
@@ -262,7 +300,7 @@ public class MiniGame_SkillCheck : MonoBehaviour, IMiniGame, IMinigameInputRecei
         float a = GetNeedleAngleUI();
         float half = Mathf.Clamp(spanDeg * 0.5f, 0f, 180f);
         float d = Mathf.Abs(Mathf.DeltaAngle(a, centerDeg));
-        return d <= (half + hitToleranceDeg);
+        return d <= (half + GetTotalToleranceDeg());
     }
 
     private void CheckPassWithoutPress()
@@ -287,6 +325,8 @@ public class MiniGame_SkillCheck : MonoBehaviour, IMiniGame, IMinigameInputRecei
 
                 progress01 = Mathf.Clamp01(progress01 - p);
                 onProgress?.Invoke(progress01);
+                UpdateProgressLabels();
+                PlayFeedbackClip(failClip);
 
                 if (debugLogPress)
                     Debug.Log($"PASS_PERFECT (no press) -> -{p:0.00} | progress={progress01:0.00}");
@@ -299,7 +339,7 @@ public class MiniGame_SkillCheck : MonoBehaviour, IMiniGame, IMinigameInputRecei
             // Siempre que “pase” (perfect o success), cambia target y dirección
             FlipDirection();
             AfterAttemptRelocateIfHard();
-            SpawnNextTarget();
+            QueueNextTarget();
         }
     }
 
@@ -316,15 +356,22 @@ public class MiniGame_SkillCheck : MonoBehaviour, IMiniGame, IMinigameInputRecei
                 Flash(new Color(0.2f, 1f, 0.6f), "PERFECT!");
                 Punch();
                 deltaProgress = +gainPerfect;
+                PlayFeedbackClip(successClip);
             }
             else
             {
-                // Success penaliza
-                Flash(new Color(1f, 0.75f, 0.2f), "GOOD (PENALTY)");
+                Flash(new Color(1f, 0.75f, 0.2f), successZoneCountsAsHit ? "GOOD!" : "GOOD (PENALTY)");
                 Punch();
-                // Success ahora penaliza si presionas dentro
-                deltaProgress = -penaltyPressOnSuccess;
-                if (band == Band.Hard) deltaProgress *= hardPenaltyMultiplier;
+                if (successZoneCountsAsHit)
+                {
+                    deltaProgress = gainSuccess;
+                    PlayFeedbackClip(successClip);
+                }
+                else
+                {
+                    deltaProgress = -penaltyPressOnSuccess;
+                    if (band == Band.Hard) deltaProgress *= hardPenaltyMultiplier;
+                }
             }
         }
         else
@@ -334,17 +381,22 @@ public class MiniGame_SkillCheck : MonoBehaviour, IMiniGame, IMinigameInputRecei
             // Presionó mal
             deltaProgress = -penaltyWrongPress;
             if (band == Band.Hard) deltaProgress *= hardPenaltyMultiplier;
+            if (!currentPatternSafe && failDoesNotResetAllProgressIfUnfair)
+                deltaProgress = 0f;
+            PlayFeedbackClip(failClip);
         }
 
         progress01 = Mathf.Clamp01(progress01 + deltaProgress);
         onProgress?.Invoke(progress01);
+        UpdateProgressLabels();
 
         if (debugLogPress)
         {
             float needleA = GetNeedleAngleUI();
             Debug.Log(
                 $"PRESS | NEEDLE={needleA:0.0} | TARGET={currentTarget} center={targetCenter:0.0} span={targetSpan:0.0} | " +
-                $"inside={inside} | dProg={deltaProgress:0.00} | prog={progress01:0.00}"
+                $"inside={inside} | tolerance={GetTotalToleranceDeg():0.00} | safe={currentPatternSafe} | " +
+                $"dProg={deltaProgress:0.00} | prog={progress01:0.00}"
             );
         }
 
@@ -357,7 +409,7 @@ public class MiniGame_SkillCheck : MonoBehaviour, IMiniGame, IMinigameInputRecei
         // Después de cualquier press (acierto o fallo): invierte dirección, cambia target, hard se mueve
         FlipDirection();
         AfterAttemptRelocateIfHard();
-        SpawnNextTarget();
+        QueueNextTarget(inside && deltaProgress > 0f ? graceWindowAfterSuccess : 0f);
     }
 
     private void FlipDirection()
@@ -385,17 +437,16 @@ public class MiniGame_SkillCheck : MonoBehaviour, IMiniGame, IMinigameInputRecei
         }
 
         float newSpan = GetSpanForType(currentTarget);
-        float center = PickFarCenter(newSpan);
+        float center = randomizeZoneRotation ? PickFarCenter(newSpan) : GetNeedleAngleUI() + 180f + perfectOffsetRange;
         // Ajusta visuales: solo se ve el target actual
         if (currentTarget == TargetType.Perfect)
         {
             SetZoneVisible(perfectZoneRT, perfectZoneImg, true);
             SetZoneVisible(successZoneRT, successZoneImg, false);
 
-            if (perfectZoneRT != null)
-                perfectZoneRT.localEulerAngles = new Vector3(0f, 0f, center);
+            SetZoneVisualCenter(perfectZoneRT, perfectZoneImg, center);
 
-            targetCenter = NormalizeAngle(center);
+            targetCenter = GetVisualZoneCenter(perfectZoneRT, perfectZoneImg);
             targetSpan = (perfectZoneImg != null) ? Mathf.Clamp01(perfectZoneImg.fillAmount) * 360f : 0f;
         }
         else
@@ -403,10 +454,9 @@ public class MiniGame_SkillCheck : MonoBehaviour, IMiniGame, IMinigameInputRecei
             SetZoneVisible(successZoneRT, successZoneImg, true);
             SetZoneVisible(perfectZoneRT, perfectZoneImg, false);
 
-            if (successZoneRT != null)
-                successZoneRT.localEulerAngles = new Vector3(0f, 0f, center);
+            SetZoneVisualCenter(successZoneRT, successZoneImg, center);
 
-            targetCenter = NormalizeAngle(center);
+            targetCenter = GetVisualZoneCenter(successZoneRT, successZoneImg);
             targetSpan = (successZoneImg != null) ? Mathf.Clamp01(successZoneImg.fillAmount) * 360f : 0f;
         }
 
@@ -418,6 +468,16 @@ public class MiniGame_SkillCheck : MonoBehaviour, IMiniGame, IMinigameInputRecei
         lastTargetSpan = targetSpan;
         // Marker debug en el centro del target
         UpdateDebugMarker();
+
+        if (debugVisualBounds || debugLogPress)
+        {
+            float half = targetSpan * 0.5f + GetTotalToleranceDeg();
+            Debug.Log(
+                $"[SkillCheck Bounds] center={targetCenter:0.00}, min={NormalizeAngle(targetCenter - half):0.00}, " +
+                $"max={NormalizeAngle(targetCenter + half):0.00}, needle={GetNeedleAngleUI():0.00}, safe={currentPatternSafe}",
+                this
+            );
+        }
     }
 
     private void SetZoneVisible(RectTransform rt, Image img, bool visible)
@@ -497,18 +557,19 @@ public class MiniGame_SkillCheck : MonoBehaviour, IMiniGame, IMinigameInputRecei
         return (successZoneImg != null) ? Mathf.Clamp01(successZoneImg.fillAmount) * 360f : 0f;
     }
 
-    private void QueueNextTarget()
+    private void QueueNextTarget(float extraDelay = 0f)
     {
         // Oculta durante el delay (está bien)
         SetZoneVisible(successZoneRT, successZoneImg, false);
         SetZoneVisible(perfectZoneRT, perfectZoneImg, false);
 
         spawnQueued = true;
-        spawnTimer = Mathf.Max(0f, spawnDelay);
+        spawnTimer = Mathf.Max(spawnDelay, minTimeBetweenChecks) + Mathf.Max(0f, extraDelay);
     }
     private float GetMinSep()
     {
-        return band == Band.Hard ? minSepHard : (band == Band.Medium ? minSepMedium : minSepEasy);
+        float bandSpacing = band == Band.Hard ? minSepHard : (band == Band.Medium ? minSepMedium : minSepEasy);
+        return Mathf.Max(bandSpacing, minZoneSpacingNormalized * 360f);
     }
 
     private float GetAvoidNeedle()
@@ -521,8 +582,11 @@ public class MiniGame_SkillCheck : MonoBehaviour, IMiniGame, IMinigameInputRecei
     {
         float minSep = GetMinSep();
         float avoidNeedle = GetAvoidNeedle();
+        if (preventImpossiblePatterns)
+            avoidNeedle = Mathf.Max(avoidNeedle, speed * minReactionTime);
 
         float needleNow = GetNeedleAngleUI();
+        currentPatternSafe = true;
 
         // Si no hay last target todavía, igual evitamos aguja
         if (!hasLastTarget)
@@ -531,10 +595,13 @@ public class MiniGame_SkillCheck : MonoBehaviour, IMiniGame, IMinigameInputRecei
             {
                 float c0 = UnityEngine.Random.Range(0f, 360f);
                 float dNeedle0 = Mathf.Abs(Mathf.DeltaAngle(c0, needleNow));
-                if (dNeedle0 >= (avoidNeedle + newSpan * 0.5f))
+                float travel0 = TravelDistanceInCurrentDirection(needleNow, c0);
+                if (dNeedle0 >= (avoidNeedle + newSpan * 0.5f) &&
+                    (!preventImpossiblePatterns || travel0 >= avoidNeedle + newSpan * 0.5f))
                     return c0;
             }
-            return UnityEngine.Random.Range(0f, 360f);
+            currentPatternSafe = false;
+            return NormalizeAngle(needleNow + direction * 180f);
         }
 
         // FORZAMOS "lejos del anterior": delta >= minSep
@@ -549,13 +616,141 @@ public class MiniGame_SkillCheck : MonoBehaviour, IMiniGame, IMinigameInputRecei
             float dNeedle = Mathf.Abs(Mathf.DeltaAngle(c, needleNow));
             if (dNeedle < (avoidNeedle + newSpan * 0.5f))
                 continue;
+            if (preventImpossiblePatterns &&
+                TravelDistanceInCurrentDirection(needleNow, c) < avoidNeedle + newSpan * 0.5f)
+                continue;
 
             return c;
         }
 
         // fallback
-        return NormalizeAngle(lastTargetCenter + 180f);
+        float fallback = NormalizeAngle(needleNow + direction * 180f);
+        currentPatternSafe = TravelDistanceInCurrentDirection(needleNow, fallback) >=
+                             avoidNeedle + newSpan * 0.5f;
+        return fallback;
     }
+
+    private float GetTotalToleranceDeg()
+    {
+        float pixelToleranceDeg = 0f;
+        if (successTolerancePixels > 0f && ringCenterRT != null)
+        {
+            Camera canvasCamera = GetCanvasCamera();
+            Vector2 center = RectTransformUtility.WorldToScreenPoint(
+                canvasCamera,
+                ringCenterRT.TransformPoint(ringCenterRT.rect.center)
+            );
+
+            Transform visualTip = needleTip != null ? needleTip : needlePivot;
+            if (visualTip != null)
+            {
+                Vector3 tipWorld = needleTip != null
+                    ? visualTip.position
+                    : needlePivot.TransformPoint(Vector3.up * Mathf.Max(1f, needlePivot.rect.height * 0.5f));
+                Vector2 tip = RectTransformUtility.WorldToScreenPoint(canvasCamera, tipWorld);
+                float radiusPixels = Vector2.Distance(center, tip);
+                if (radiusPixels > 0.01f)
+                    pixelToleranceDeg = successTolerancePixels / (2f * Mathf.PI * radiusPixels) * 360f;
+            }
+        }
+
+        return Mathf.Max(0f, hitToleranceDeg) +
+               Mathf.Max(0f, successToleranceNormalized) * 360f +
+               pixelToleranceDeg;
+    }
+
+    private float GetScreenAngleFromRingCenter(Vector3 worldPoint)
+    {
+        if (ringCenterRT == null)
+            return needlePivot != null ? NormalizeAngle(needlePivot.localEulerAngles.z) : 0f;
+
+        Camera canvasCamera = GetCanvasCamera();
+        Vector2 center = RectTransformUtility.WorldToScreenPoint(
+            canvasCamera,
+            ringCenterRT.TransformPoint(ringCenterRT.rect.center)
+        );
+        Vector2 point = RectTransformUtility.WorldToScreenPoint(canvasCamera, worldPoint);
+        Vector2 directionToPoint = point - center;
+        if (directionToPoint.sqrMagnitude <= 0.001f)
+            return 0f;
+
+        return NormalizeAngle(Mathf.Atan2(directionToPoint.x, directionToPoint.y) * Mathf.Rad2Deg);
+    }
+
+    private Camera GetCanvasCamera()
+    {
+        Canvas canvas = rootRect != null ? rootRect.GetComponentInParent<Canvas>() : null;
+        if (canvas == null || canvas.renderMode == RenderMode.ScreenSpaceOverlay)
+            return null;
+
+        return canvas.worldCamera;
+    }
+
+    private void SetZoneVisualCenter(RectTransform zone, Image image, float desiredCenter)
+    {
+        if (zone == null)
+            return;
+
+        float currentCenter = GetVisualZoneCenter(zone, image);
+        float clockwiseDelta = Mathf.DeltaAngle(currentCenter, NormalizeAngle(desiredCenter));
+        float currentZ = zone.localEulerAngles.z;
+        zone.localEulerAngles = new Vector3(0f, 0f, currentZ - clockwiseDelta);
+    }
+
+    private float GetVisualZoneCenter(RectTransform zone, Image image)
+    {
+        if (zone == null)
+            return 0f;
+
+        float span = image != null ? Mathf.Clamp01(image.fillAmount) * 360f : 0f;
+        float originAngle = 0f;
+        if (image != null && image.fillMethod == Image.FillMethod.Radial360)
+        {
+            originAngle = image.fillOrigin switch
+            {
+                0 => 180f,
+                1 => 90f,
+                2 => 0f,
+                3 => 270f,
+                _ => 0f
+            };
+        }
+
+        float localCenterAngle = originAngle +
+                                 ((image == null || image.fillClockwise) ? span * 0.5f : -span * 0.5f);
+        float radians = localCenterAngle * Mathf.Deg2Rad;
+        float radius = Mathf.Max(1f, Mathf.Min(zone.rect.width, zone.rect.height) * 0.35f);
+        Vector3 localPoint = new Vector3(Mathf.Sin(radians), Mathf.Cos(radians), 0f) * radius;
+        return GetScreenAngleFromRingCenter(zone.TransformPoint(localPoint));
+    }
+
+    private float TravelDistanceInCurrentDirection(float from, float to)
+    {
+        int visualDirection = -direction;
+        return visualDirection > 0
+            ? NormalizeAngle(to - from)
+            : NormalizeAngle(from - to);
+    }
+
+    private void UpdateProgressLabels()
+    {
+        if (progressText != null)
+            progressText.text = $"{Mathf.RoundToInt(progress01 * 100f)}%";
+
+        if (stepText != null)
+        {
+            int count = ctx != null ? Mathf.Max(1, ctx.stepCount) : 1;
+            int index = ctx != null ? Mathf.Clamp(ctx.stepIndex + 1, 1, count) : 1;
+            stepText.text = count > 1 ? $"Paso {index}/{count}" : "";
+        }
+    }
+
+    private void PlayFeedbackClip(AudioClip clip)
+    {
+        if (feedbackAudioSource != null && clip != null)
+            feedbackAudioSource.PlayOneShot(clip);
+    }
+
     private void Flash(Color c, string msg = null)
     {
         // Flash overlay

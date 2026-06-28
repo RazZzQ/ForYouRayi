@@ -27,6 +27,10 @@ public class InventoryPanelUI : MonoBehaviour
     public TMP_Text detailDesc;
     public Button detailsBackButton;
 
+    [Header("Hotbar Assignment (Optional)")]
+    public HotbarController hotbar;
+    public Button[] assignToSlotButtons = new Button[3];
+
     [Header("Sorting")]
     public bool keyItemsFirst = true;
 
@@ -50,6 +54,7 @@ public class InventoryPanelUI : MonoBehaviour
     private readonly List<InventoryItemSlot> spawned = new();
     private Tween openTween;
     private Tween closeTween;
+    private string selectedItemId;
     private void Start()
     {
         if (panelRoot) panelRoot.SetActive(false);
@@ -60,7 +65,18 @@ public class InventoryPanelUI : MonoBehaviour
             detailsBackButton.onClick.AddListener(HideDetails);
         }
 
-        InventorySystem.I.OnInventoryChanged += OnInventoryChanged;
+        for (int i = 0; i < assignToSlotButtons.Length; i++)
+        {
+            int slotIndex = i;
+            if (assignToSlotButtons[i] == null) continue;
+            assignToSlotButtons[i].onClick.RemoveAllListeners();
+            assignToSlotButtons[i].onClick.AddListener(() => AssignSelectedToHotbar(slotIndex));
+        }
+
+        if (InventorySystem.I != null)
+            InventorySystem.I.OnInventoryChanged += OnInventoryChanged;
+        else
+            Debug.LogWarning("InventoryPanelUI: InventorySystem no está disponible.");
 
         // Estado inicial
         ShowList();
@@ -183,7 +199,7 @@ public class InventoryPanelUI : MonoBehaviour
 
     private void Refresh()
     {
-        if (database == null || itemsContainer == null || slotPrefab == null) return;
+        if (database == null || itemsContainer == null || slotPrefab == null || InventorySystem.I == null) return;
 
         ClearSlots();
 
@@ -246,6 +262,7 @@ public class InventoryPanelUI : MonoBehaviour
     {
         var def = database.Get(itemId);
         if (def == null) return;
+        selectedItemId = itemId;
 
         if (detailIcon)
         {
@@ -257,6 +274,17 @@ public class InventoryPanelUI : MonoBehaviour
         if (detailDesc) detailDesc.text = def.description;
 
         ShowDetailsRoot();
+    }
+
+    public void AssignSelectedToHotbar(int slotIndex)
+    {
+        if (hotbar == null)
+            hotbar = FindFirstObjectByType<HotbarController>();
+
+        if (hotbar == null || string.IsNullOrWhiteSpace(selectedItemId))
+            return;
+
+        hotbar.AssignItem(slotIndex, selectedItemId);
     }
 
     private void PlayOpen()
